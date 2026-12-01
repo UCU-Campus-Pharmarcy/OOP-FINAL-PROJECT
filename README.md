@@ -1,4 +1,37 @@
-# OOP-FINAL-PROJECT
+# CSC2105 Campus Pharmacy System
+
+This Python application manages medicines, branch stock, fictional prescriptions, dispensing, and low-stock reports. It combines the five development branch histories with a shared service interface and a tkinter desktop application.
+
+## Integrated components
+
+| Area | Files and entry points |
+| --- | --- |
+| Medicine model | `medicines.py` defines abstract `Medicine`, `OrdinaryMedicine`, `ControlledMedicine`, registration, and row reconstruction. |
+| Database and stock | `db.py`, `schema.sql`, and `stock.py` provide validated storage, migration, branch creation, receipt, and stock lookup. |
+| Prescriptions | `prescriptions.py` creates, lists, dispenses, and cancels prescriptions and lists their medicine lines. |
+| Desktop interface | `gui.py` connects eight callbacks and six tabs. `low_stock_view.py` embeds the reporting frame. |
+| Reports and verification | `low_stock.py` supplies the branch report. The combined suite in `tests/` contains 44 tests. |
+
+The medicine subclasses override their type and authorization policy. Dispensing reconstructs each medicine object and calls `requires_authorized_prescriber()` polymorphically before updating stock.
+
+## Shared service contracts
+
+The GUI and services use the same SQLite file beside `db.py`. The initializer reads `schema.sql` from that folder and upgrades older prescription tables.
+
+```python
+register_medicine(code, name, unit_price, reorder_level, medicine_type)
+create_branch(name)
+receive_stock(branch_id, medicine_code, quantity)
+create_prescription(branch_id, prescriber_code, lines, patient_id="TEST-P001")
+dispense_prescription(prescription_id)
+cancel_prescription(prescription_id)
+list_prescription_lines(prescription_id)
+list_low_stock(branch_id)
+```
+
+Use keyword arguments when passing patient and prescriber identifiers. The second positional argument to `create_prescription` is the prescriber code, preserving the existing GUI contract. Blank prescribers normalize to `None`; controlled medicines require membership in the simulated allow-list at dispensing time. Older callers that omit `patient_id` receive the documented fictional legacy identifier.
+
+Each service also accepts keyword-only `db_path` for isolated tests. The desktop app uses the default database file. `cancel_prescription` is a service entry point, while the current desktop buttons cover creation and dispensing.
 
 ## Run the application
 
@@ -31,6 +64,16 @@ The tests use temporary SQLite databases.
 ```powershell
 python -m unittest discover -s tests -v
 ```
+
+The combined suite covers medicine inheritance and validation, database constraints, branch stock, prescription state changes, simultaneous dispensing, low-stock thresholds, persistence, and migration rollback.
+
+## Group integration on 1 December 2026
+
+The integration includes the original histories of `member1-medicine`, `member2-database`, `MEMBER-3`, `member4-tkinter`, and `member-5-lowstock` through merge commits. Integration corrections aligned the validation helpers and medicine model, preserved the GUI prescription call, normalized module/test filenames, removed duplicated prescription definitions, added the missing line-list service, and fixed ordinary dispensing.
+
+The reporting branch contained empty implementation files at merge time. The integration retains the working low-stock service and view already used by the desktop application. Historical task logs describe their own dated snapshots and test counts.
+
+Codex assisted with compatibility corrections, migration and concurrency checks, documentation, and integration. The member development commits retain their original authors and dates.
 
 ## Manual demo checklist
 

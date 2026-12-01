@@ -1,0 +1,1379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An offline beginner's walkthrough of the Campus Pharmacy tkinter interface, its callbacks, services, and SQLite workflow.">
+<meta name="source-revision" content="c1e84db4b9a2b015c1d5b5537cb75a1c0a401c66">
+<meta name="source-build" content="integrated-group">
+<title>Understanding the Tkinter app — Campus Pharmacy</title>
+<style>
+:root { --paper:#f7f6f0; --panel:#fffefa; --ink:#173039; --muted:#53696e; --teal:#08766f; --line:#d9e2de; --code:#112a34; --code-ink:#eff7f5; --focus:#cf6839; }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; scroll-padding-top:28px; }
+body { margin:0; background:var(--paper); color:var(--ink); font-family:"Atkinson Hyperlegible Next","Segoe UI",Arial,sans-serif; font-size:17px; line-height:1.7; }
+a { color:var(--teal); text-underline-offset:3px; }
+a:hover { text-decoration-thickness:2px; }
+button,input,textarea { font:inherit; }
+button { cursor:pointer; }
+:focus-visible { outline:3px solid var(--focus); outline-offset:4px; }
+.skip-link { position:fixed; left:16px; top:-80px; z-index:20; background:var(--ink); color:white; padding:10px 18px; }
+.skip-link:focus { top:16px; }
+.shell { display:grid; grid-template-columns:252px minmax(0,1fr); max-width:1420px; margin:auto; }
+.sidebar { padding:34px 24px 30px 26px; border-right:1px solid var(--line); }
+.sidebar-inner { position:sticky; top:24px; max-height:calc(100vh - 48px); overflow:auto; scrollbar-width:thin; padding-right:8px; }
+.brand { display:block; margin:0 0 28px; text-decoration:none; color:var(--ink); font-size:19px; font-weight:750; line-height:1.35; }
+.brand small { display:block; font-size:13px; font-weight:500; color:var(--muted); margin-top:5px; }
+.search-label { display:block; font-size:14px; font-weight:700; margin-bottom:6px; }
+.search-row { display:flex; position:relative; }
+#search { width:100%; min-width:0; border:1px solid #9cb6b0; border-radius:5px; background:white; padding:9px 33px 9px 10px; font-size:14px; color:var(--ink); }
+#search::-webkit-search-cancel-button { display:none; }
+#clear-search { position:absolute; right:3px; top:3px; border:0; background:transparent; color:var(--muted); padding:4px 7px; font-size:20px; line-height:1.2; }
+.search-status { font-size:12px; line-height:1.45; min-height:34px; margin:8px 0 10px; color:var(--muted); }
+.contents { margin-top:9px; }
+.contents summary { font-size:14px; font-weight:700; margin-bottom:10px; }
+.contents nav { display:grid; gap:2px; }
+.contents nav a { display:block; padding:6px 8px; margin-left:-8px; line-height:1.4; text-decoration:none; font-size:14px; border-radius:4px; }
+.contents nav a:hover,.contents nav a[aria-current="location"] { background:#e4eeea; color:#075d58; }
+.sidebar-actions { margin:24px 0 0; }
+.print-button { border:1px solid #a2b8b1; border-radius:5px; background:transparent; color:var(--ink); padding:7px 12px; font-size:14px; }
+main { min-width:0; padding:58px 60px 30px; }
+.hero { border-bottom:2px solid var(--teal); padding-bottom:32px; margin-bottom:34px; }
+.course { margin:0 0 12px; color:var(--teal); font-size:14px; font-weight:700; letter-spacing:.03em; }
+h1 { font-size:clamp(34px,4vw,54px); line-height:1.08; letter-spacing:-.025em; margin:0 0 20px; max-width:800px; font-weight:750; }
+.intro { max-width:760px; font-size:20px; line-height:1.6; margin:0 0 18px; }
+.snapshot { color:var(--muted); font-size:13px; line-height:1.55; margin:0; }
+.guide-section { border-bottom:1px solid var(--line); padding:12px 0 36px; margin:0 0 24px; scroll-margin-top:24px; }
+h2 { font-size:30px; line-height:1.2; letter-spacing:-.015em; margin:0 0 20px; font-weight:740; }
+h3 { font-size:21px; line-height:1.35; margin:28px 0 12px; }
+p { margin:0 0 17px; }
+strong { font-weight:730; }
+code { font-family:"IBM Plex Mono","Cascadia Code",Consolas,monospace; font-size:.86em; background:#e8eeea; border-radius:3px; padding:2px 4px; overflow-wrap:anywhere; }
+.table-scroll { overflow-x:auto; margin:20px 0 22px; border-top:1px solid var(--line); }
+table { width:100%; border-collapse:collapse; text-align:left; font-size:15px; line-height:1.55; }
+th,td { border-bottom:1px solid var(--line); padding:12px 14px 12px 0; vertical-align:top; }
+thead th { font-size:13px; color:var(--muted); font-weight:700; }
+tbody th { font-weight:650; }
+td:last-child,th:last-child { padding-right:0; }
+.table-scroll code { white-space:normal; }
+.flow { list-style:none; margin:26px 0; padding:0; counter-reset:flow; }
+.flow li { position:relative; border-left:2px solid #9bc5bb; padding:0 0 21px 22px; margin-left:7px; }
+.flow li:last-child { padding-bottom:0; }
+.flow strong { display:block; }
+.flow span { display:block; font-size:15px; color:var(--muted); }
+.steps { padding-left:25px; margin:18px 0 22px; }
+.steps li { padding-left:5px; margin-bottom:10px; }
+.code-details { margin:23px 0 17px; border:1px solid #bfcfc9; border-radius:6px; background:var(--panel); }
+.code-details > summary { padding:12px 16px; cursor:pointer; color:var(--teal); font-size:14px; font-weight:700; }
+.code-details[open] > summary { border-bottom:1px solid var(--line); }
+.code-shell { background:var(--code); overflow:hidden; border-radius:0 0 5px 5px; }
+.code-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 14px; background:#1d3943; color:#dbece6; font-size:12px; }
+.line-range { margin-left:12px; color:#a8c3bc; }
+.copy-button { padding:4px 10px; border:1px solid #7b9f96; border-radius:4px; background:transparent; color:white; white-space:nowrap; font-size:12px; }
+.code-shell pre { margin:0; padding:17px 18px 18px 0; overflow:auto; max-height:570px; line-height:1.65; font-size:13px; tab-size:4; }
+.code-shell code { background:transparent; padding:0; border-radius:0; color:var(--code-ink); font-size:inherit; overflow-wrap:normal; }
+.code-line { scroll-margin-top:55px; }
+.code-line::before { content:attr(data-line); display:inline-block; width:4.5em; padding-right:1.3em; color:#87a7a1; text-align:right; user-select:none; }
+.code-line:target { background:#3c5547; }
+.small-code { margin:18px 0; padding:16px 20px; border-left:3px solid var(--teal); background:#e9efeb; overflow-x:auto; font-size:14px; line-height:1.7; }
+.small-code code { background:transparent; padding:0; font-size:inherit; white-space:pre; overflow-wrap:normal; }
+.source-reference { font-size:13px; }
+.question { border-top:1px solid var(--line); padding:13px 0; }
+.question:last-of-type { border-bottom:1px solid var(--line); }
+.question summary { cursor:pointer; font-weight:650; line-height:1.45; }
+.question p { margin:13px 0 1px; color:var(--muted); }
+.empty-state { padding:30px; background:#e9efeb; }
+footer { font-size:13px; color:var(--muted); padding:5px 0 25px; }
+.toast { position:fixed; right:22px; bottom:22px; background:var(--ink); color:white; border-radius:6px; padding:12px 18px; box-shadow:0 5px 18px #102a3324; max-width:calc(100vw - 44px); z-index:15; font-size:14px; }
+.manual-copy { width:min(760px,calc(100vw - 36px)); border:1px solid #aec7bd; border-radius:8px; padding:24px; color:var(--ink); }
+.manual-copy::backdrop { background:#102a3380; }
+.manual-copy h2 { font-size:24px; margin-bottom:12px; }
+.manual-copy textarea { display:block; width:100%; height:300px; font-family:Consolas,monospace; font-size:13px; margin:14px 0; }
+.manual-copy button { border:1px solid #aec7bd; background:#e9efeb; border-radius:4px; padding:6px 16px; }
+[hidden] { display:none !important; }
+@media (max-width:1000px) { .shell { grid-template-columns:222px minmax(0,1fr); } main { padding:42px 32px 25px; } .sidebar { padding-left:19px; padding-right:17px; } }
+@media (max-width:740px) { .shell { display:block; } .sidebar { padding:20px; border-right:0; border-bottom:1px solid var(--line); } .sidebar-inner { position:static; max-height:none; overflow:visible; padding:0; } .brand { margin-bottom:16px; } .contents nav { grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px 12px; } .contents nav a { margin:0; padding:6px 0; } .sidebar-actions { margin-top:14px; } main { padding:32px 20px 16px; } h2 { font-size:27px; } .intro { font-size:18px; } .code-toolbar { padding:10px; font-size:11px; } .line-range { display:block; margin-left:0; } .code-shell pre { font-size:12px; } table { font-size:14px; } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+@media print { @page { margin:17mm; } body { background:white; color:#111; font-size:10.5pt; line-height:1.5; } .shell { display:block; } .sidebar,.skip-link,.copy-button,.toast,.manual-copy,.full-source { display:none !important; } main { padding:0; } h1 { font-size:28pt; } h2 { font-size:19pt; break-after:avoid; } h3 { font-size:13pt; break-after:avoid; } p,li { orphans:3; widows:3; } .hero { padding-bottom:16px; margin-bottom:20px; } .intro { font-size:12pt; } .guide-section { padding-bottom:18px; margin-bottom:18px; } table { font-size:9pt; } th,td { padding:7px 10px 7px 0; } .table-scroll { overflow:visible; } .code-details { break-inside:auto; border:1px solid #bbb; } .code-shell,.code-toolbar { background:#f1f3f1; color:#111; } .code-shell pre { max-height:none; overflow:visible; font-size:8pt; white-space:pre-wrap; padding:10px 10px 10px 0; } .code-shell code { color:#111; } .code-line { white-space:pre-wrap; overflow-wrap:anywhere; } .code-line::before { width:3.5em; color:#666; } .small-code { font-size:9pt; overflow:visible; white-space:pre-wrap; } .small-code code { white-space:pre-wrap; } a { color:#111; text-decoration:underline; } .flow span,.question p,.snapshot,footer { color:#444; } footer { border-top:1px solid #bbb; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the guide</a>
+<div class="shell">
+<aside class="sidebar" aria-label="Guide navigation">
+  <div class="sidebar-inner">
+    <a class="brand" href="#main">Campus Pharmacy<small>Member 4 code guide</small></a>
+    <label class="search-label" for="search">Find a topic</label>
+    <div class="search-row"><input id="search" type="search" placeholder="Try handle_dispense" autocomplete="off"><button id="clear-search" type="button" aria-label="Clear search" hidden>×</button></div>
+    <p class="search-status" id="search-status" role="status" aria-live="polite"></p>
+    <details class="contents" open><summary>Guide contents</summary><nav aria-label="Topics"><a href="#map">The app and its files</a><a href="#startup">Startup and the event loop</a><a href="#widgets">Widgets, values, and button commands</a><a href="#register">Registering a medicine</a><a href="#medicine-model">Medicine objects and polymorphism</a><a href="#branches">Creating a branch</a><a href="#stock">Receiving stock at the correct branch</a><a href="#draft">Building a prescription draft</a><a href="#save">Saving a Pending prescription</a><a href="#table">Displaying saved prescriptions</a><a href="#dispense">Dispensing and rollback</a><a href="#refresh">Refreshing choices and tab contents</a><a href="#low-stock">The LowStockView class</a><a href="#database">Persistence and database setup</a><a href="#rehearsal">Demo and oral-defence practice</a><a href="#source">Complete source snapshot</a></nav></details>
+    <div class="sidebar-actions"><button id="print-guide" class="print-button" type="button">Print guide</button></div>
+  </div>
+</aside>
+<main id="main" tabindex="-1">
+  <header class="hero"><p class="course">CSC2105 Object-Oriented Programming</p><h1>Understanding the<br>Tkinter app</h1><p class="intro">Follow the values from a form, through its callback, into the pharmacy services and SQLite. Each explanation links to your exact code.</p><p class="snapshot">Integrated group build <code>c1e84db</code> · Prepared 1 December 2026<br><code>gui.py</code> has 378 lines and 8 callbacks. <code>LowStockView</code> adds a frame with four methods.</p></header>
+  <div id="empty-state" class="empty-state" hidden><h2>No matching topics</h2><p>Try a function name, a widget, or a term such as stock, Decimal, or rollback.</p></div>
+  <section class="guide-section" id="map" tabindex="-1" data-searchable data-keywords="architecture files callbacks module services six screens"><h2>The app and its files</h2>
+<p>The desktop app has six tabs. <code>gui.py</code> creates five tab frames and places a <code>LowStockView</code> component in the sixth. Its <strong>eight module-level callbacks</strong> read inputs, call the shared service functions, and display the results.</p>
+<ol class="flow"><li><strong>Widgets collect values</strong><span>Entries, dropdowns, a draft list, and a prescription table.</span></li><li><strong>Callbacks coordinate actions</strong><span>Each action validates inputs and calls a service function.</span></li><li><strong>Services use SQLite</strong><span>Medicine, stock, and prescription rules run against the database.</span></li></ol>
+<div class="table-scroll"><table><thead><tr><th>File</th><th>Responsibility</th></tr></thead><tbody>
+<tr><th scope="row"><code>gui.py</code></th><td>The main window, forms, callbacks, and notebook events.</td></tr>
+<tr><th scope="row"><code>low_stock_view.py</code></th><td>A <code>ttk.Frame</code> subclass with its own widgets and refresh methods.</td></tr>
+<tr><th scope="row"><code>medicines.py</code> and <code>stock.py</code></th><td>The medicine hierarchy and catalogue services, branch creation, and stock receipt.</td></tr>
+<tr><th scope="row"><code>prescriptions.py</code></th><td>Prescription storage, status rules, authorization, and atomic dispensing.</td></tr>
+<tr><th scope="row"><code>low_stock.py</code>, <code>db.py</code>, and <code>schema.sql</code></th><td>The low-stock query, shared validation, database connections, canonical schema, migration, and demo data.</td></tr>
+</tbody></table></div>
+<h3>Function index</h3><div class="table-scroll"><table><thead><tr><th>Callback</th><th>Purpose</th><th>Source lines</th></tr></thead><tbody><tr><th scope="row"><a href="#register"><code>handle_register()</code></a></th><td>Read and validate the medicine form, then save a medicine.</td><td>13–62</td></tr><tr><th scope="row"><a href="#branches"><code>handle_create_branch()</code></a></th><td>Create a branch and show the result.</td><td>63–80</td></tr><tr><th scope="row"><a href="#refresh"><code>refresh_stock_choices()</code></a></th><td>Reload branch and medicine choices for two forms.</td><td>81–94</td></tr><tr><th scope="row"><a href="#stock"><code>handle_receive_stock()</code></a></th><td>Receive a quantity at the selected branch.</td><td>95–137</td></tr><tr><th scope="row"><a href="#draft"><code>handle_add_line()</code></a></th><td>Append one medicine and quantity to the draft prescription.</td><td>138–157</td></tr><tr><th scope="row"><a href="#save"><code>handle_save_prescription()</code></a></th><td>Save the draft prescription as Pending.</td><td>158–197</td></tr><tr><th scope="row"><a href="#table"><code>refresh_prescriptions()</code></a></th><td>Rebuild the saved-prescription table.</td><td>198–221</td></tr><tr><th scope="row"><a href="#dispense"><code>handle_dispense()</code></a></th><td>Dispense the selected prescription and refresh its status.</td><td>222–243</td></tr></tbody></table></div>
+</section><section class="guide-section" id="startup" tabindex="-1" data-searchable data-keywords="mainloop Tk initialization function definition globals window geometry startup"><h2>Startup and the event loop</h2>
+<p>Python executes the file from top to bottom. The imports load tkinter, SQLite, Decimal, and the project services. The <code>def</code> statements create callback functions. The startup statements then create the database, window, tabs, and controls.</p>
+<ol class="steps"><li><code>initialize_database()</code> creates or upgrades the SQLite tables.</li><li><code>tk.Tk()</code> creates the main application window. <code>title()</code> and <code>geometry()</code> set its title and initial size.</li><li><code>ttk.Notebook(window)</code> creates the container for the tabs.</li><li>Frames and widgets are created and button commands and event bindings are attached.</li><li><code>window.mainloop()</code> processes events such as clicks, typing, and tab changes until the window closes.</li></ol>
+<p>Callback definitions can appear above the widget definitions because Python looks up names such as <code>medicine_code_entry</code> when the callback runs. The controls have been created by the time a user clicks a button.</p>
+<p>The startup statements sit at module level. Running or importing <code>gui.py</code> reaches the database initialization and GUI setup.</p>
+<details class="code-details" data-print="include">
+      <summary>Exact startup and tab setup</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>gui.py <span class="line-range">Lines 244–263</span></span><button class="copy-button" type="button" data-copy="excerpt-1">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact startup and tab setup"><code id="excerpt-1"><span class="code-line" id="excerpt-1-L244" data-line="244">initialize_database()</span>
+<span class="code-line" id="excerpt-1-L245" data-line="245">window = tk.Tk()</span>
+<span class="code-line" id="excerpt-1-L246" data-line="246">window.title(&quot;Campus Pharmacy&quot;)</span>
+<span class="code-line" id="excerpt-1-L247" data-line="247">window.geometry(&quot;900x650&quot;)</span>
+<span class="code-line" id="excerpt-1-L248" data-line="248">notebook = ttk.Notebook(window)</span>
+<span class="code-line" id="excerpt-1-L249" data-line="249">notebook.pack(fill=&quot;both&quot;, expand=True, padx=12, pady=12)</span>
+<span class="code-line" id="excerpt-1-L250" data-line="250"></span>
+<span class="code-line" id="excerpt-1-L251" data-line="251">medicine_tab = ttk.Frame(notebook)</span>
+<span class="code-line" id="excerpt-1-L252" data-line="252">branch_tab = ttk.Frame(notebook)</span>
+<span class="code-line" id="excerpt-1-L253" data-line="253">stock_tab = ttk.Frame(notebook)</span>
+<span class="code-line" id="excerpt-1-L254" data-line="254">prescription_tab = ttk.Frame(notebook)</span>
+<span class="code-line" id="excerpt-1-L255" data-line="255">dispense_tab = ttk.Frame(notebook)</span>
+<span class="code-line" id="excerpt-1-L256" data-line="256">low_stock_tab = LowStockView(notebook)</span>
+<span class="code-line" id="excerpt-1-L257" data-line="257"></span>
+<span class="code-line" id="excerpt-1-L258" data-line="258">notebook.add(medicine_tab, text=&quot;Register Medicine&quot;)</span>
+<span class="code-line" id="excerpt-1-L259" data-line="259">notebook.add(branch_tab, text=&quot;Branches&quot;)</span>
+<span class="code-line" id="excerpt-1-L260" data-line="260">notebook.add(stock_tab, text=&quot;Receive Stock&quot;)</span>
+<span class="code-line" id="excerpt-1-L261" data-line="261">notebook.add(prescription_tab, text=&quot;Create Prescription&quot;)</span>
+<span class="code-line" id="excerpt-1-L262" data-line="262">notebook.add(dispense_tab, text=&quot;Dispense&quot;)</span>
+<span class="code-line" id="excerpt-1-L263" data-line="263">notebook.add(low_stock_tab, text=&quot;Low Stock&quot;)</span></code></pre>
+      </div>
+    </details>
+</section><section class="guide-section" id="widgets" tabindex="-1" data-searchable data-keywords="Entry Combobox OptionMenu StringVar Listbox Treeview get pack grid button command parentheses"><h2>Widgets, values, and button commands</h2>
+<p>A widget is a control in the window. The variable names keep references to those controls so callbacks can read or update them later.</p>
+<div class="table-scroll"><table><thead><tr><th>Control</th><th>How this app uses it</th><th>Value the callback receives</th></tr></thead><tbody>
+<tr><th scope="row"><code>tk.Entry</code></th><td>Medicine names, prices, patient IDs, and quantities.</td><td><code>.get()</code> returns text, even when the user typed digits.</td></tr>
+<tr><th scope="row"><code>ttk.Combobox</code></th><td>Select a saved branch or medicine.</td><td><code>.get()</code> returns the selected text. <code>state="readonly"</code> limits entry to the supplied choices.</td></tr>
+<tr><th scope="row"><code>tk.StringVar</code> and <code>tk.OptionMenu</code></th><td>Keep the selected Ordinary or Controlled medicine type.</td><td><code>medicine_type.get()</code> returns the selected category text.</td></tr>
+<tr><th scope="row"><code>tk.Listbox</code></th><td>Show the medicine lines currently in the draft.</td><td>The separate <code>draft_lines</code> list holds structured medicine/quantity pairs.</td></tr>
+<tr><th scope="row"><code>ttk.Treeview</code></th><td>Show saved prescriptions and low-stock rows.</td><td><code>.selection()</code> returns selected row identifiers as strings.</td></tr>
+</tbody></table></div>
+<h3>Passing a callback</h3>
+<pre class="small-code"><code>tk.Button(medicine_tab, text="Register", command=handle_register).pack()</code></pre>
+<p><code>command=handle_register</code> passes a reference to the function. Tkinter calls it when the user clicks Register. Writing <code>handle_register()</code> evaluates the function immediately while constructing the button.</p>
+<h3>Positioning controls</h3>
+<p>The main file uses <code>pack()</code> to arrange controls in each tab. <code>LowStockView</code> uses <code>grid()</code> to arrange its own child controls in rows and columns. These layouts work in different parent frames. Padding creates space between controls, and <code>fill</code> and <code>expand</code> let containers use available window space.</p>
+<p>The current callbacks call services synchronously. Tkinter continues processing events when each callback returns.</p>
+</section><section class="guide-section" id="register" tabindex="-1" data-searchable data-keywords="handle_register Decimal InvalidOperation finite NaN price reorder isdecimal register_medicine ValueError"><h2>Registering a medicine</h2>
+<p><code>handle_register()</code> reads all five form values. It trims text with <code>.strip()</code>, checks the required fields, validates the price, and verifies the reorder text contains decimal digits.</p>
+<ol class="steps"><li><code>Decimal(price)</code> parses the price. <code>InvalidOperation</code> handles text such as <code>abc</code>.</li><li><code>is_finite()</code> rejects special values such as NaN or Infinity. The comparison with zero enforces a positive price.</li><li><code>reorder.isdecimal()</code> checks the stripped text represents a nonnegative whole number. <code>int(reorder)</code> converts it for the service.</li><li><code>register_medicine(...)</code> validates the detailed format and database limits, normalizes the code, and inserts the record. It returns a medicine object used in the success message.</li></ol>
+<p>The GUI keeps the original price text when calling the service. In <code>medicines.py</code>, Decimal parsing and a format check convert a price with up to two decimal places to integer minor units. For example, <code>12.50</code> becomes <code>1250</code>.</p>
+<p><code>PharmacyError</code> inherits from <code>ValueError</code>, so the first exception handler displays domain errors such as a duplicate code. The SQLite handler displays a database failure. Each validation <code>return</code> ends this attempt before it reaches the save call.</p>
+<details class="code-details" data-print="include">
+      <summary>Exact code for handle_register()</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>gui.py <span class="line-range">Lines 13–62</span></span><button class="copy-button" type="button" data-copy="excerpt-2">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact code for handle_register()"><code id="excerpt-2"><span class="code-line" id="excerpt-2-L13" data-line="13">def handle_register():</span>
+<span class="code-line" id="excerpt-2-L14" data-line="14">    code = medicine_code_entry.get().strip()</span>
+<span class="code-line" id="excerpt-2-L15" data-line="15">    name = medicine_name_entry.get().strip()</span>
+<span class="code-line" id="excerpt-2-L16" data-line="16">    price = unit_price_entry.get().strip()</span>
+<span class="code-line" id="excerpt-2-L17" data-line="17">    reorder = reorder_level_entry.get().strip()</span>
+<span class="code-line" id="excerpt-2-L18" data-line="18">    category = medicine_type.get()</span>
+<span class="code-line" id="excerpt-2-L19" data-line="19"></span>
+<span class="code-line" id="excerpt-2-L20" data-line="20">    if not code or not name:</span>
+<span class="code-line" id="excerpt-2-L21" data-line="21">        messagebox.showerror(&quot;Missing information&quot;, &quot;Enter the medicine code and name.&quot;)</span>
+<span class="code-line" id="excerpt-2-L22" data-line="22">        return</span>
+<span class="code-line" id="excerpt-2-L23" data-line="23"></span>
+<span class="code-line" id="excerpt-2-L24" data-line="24">    try:</span>
+<span class="code-line" id="excerpt-2-L25" data-line="25">        price_number = Decimal(price)</span>
+<span class="code-line" id="excerpt-2-L26" data-line="26">    except InvalidOperation:</span>
+<span class="code-line" id="excerpt-2-L27" data-line="27">        messagebox.showerror(&quot;Invalid price&quot;, &quot;Unit price must be a number.&quot;)</span>
+<span class="code-line" id="excerpt-2-L28" data-line="28">        return</span>
+<span class="code-line" id="excerpt-2-L29" data-line="29"></span>
+<span class="code-line" id="excerpt-2-L30" data-line="30">    if not price_number.is_finite() or price_number &lt;= 0:</span>
+<span class="code-line" id="excerpt-2-L31" data-line="31">        messagebox.showerror(&quot;Invalid price&quot;, &quot;Unit price must be greater than zero.&quot;)</span>
+<span class="code-line" id="excerpt-2-L32" data-line="32">        return</span>
+<span class="code-line" id="excerpt-2-L33" data-line="33"></span>
+<span class="code-line" id="excerpt-2-L34" data-line="34">    if not reorder.isdecimal():</span>
+<span class="code-line" id="excerpt-2-L35" data-line="35">        messagebox.showerror(</span>
+<span class="code-line" id="excerpt-2-L36" data-line="36">            &quot;Invalid reorder level&quot;,</span>
+<span class="code-line" id="excerpt-2-L37" data-line="37">            &quot;Reorder level must be a whole number of zero or more.&quot;</span>
+<span class="code-line" id="excerpt-2-L38" data-line="38">        )</span>
+<span class="code-line" id="excerpt-2-L39" data-line="39">        return</span>
+<span class="code-line" id="excerpt-2-L40" data-line="40"></span>
+<span class="code-line" id="excerpt-2-L41" data-line="41">    try:</span>
+<span class="code-line" id="excerpt-2-L42" data-line="42">        medicine = register_medicine(</span>
+<span class="code-line" id="excerpt-2-L43" data-line="43">            code=code,</span>
+<span class="code-line" id="excerpt-2-L44" data-line="44">            name=name,</span>
+<span class="code-line" id="excerpt-2-L45" data-line="45">            unit_price=price,</span>
+<span class="code-line" id="excerpt-2-L46" data-line="46">            reorder_level=int(reorder),</span>
+<span class="code-line" id="excerpt-2-L47" data-line="47">            medicine_type=category,</span>
+<span class="code-line" id="excerpt-2-L48" data-line="48">        )</span>
+<span class="code-line" id="excerpt-2-L49" data-line="49">    except ValueError as error:</span>
+<span class="code-line" id="excerpt-2-L50" data-line="50">        messagebox.showerror(&quot;Registration error&quot;, str(error))</span>
+<span class="code-line" id="excerpt-2-L51" data-line="51">        return</span>
+<span class="code-line" id="excerpt-2-L52" data-line="52">    except sqlite3.Error:</span>
+<span class="code-line" id="excerpt-2-L53" data-line="53">        messagebox.showerror(</span>
+<span class="code-line" id="excerpt-2-L54" data-line="54">            &quot;Database error&quot;,</span>
+<span class="code-line" id="excerpt-2-L55" data-line="55">            &quot;Could not save the medicine. Please try again.&quot;</span>
+<span class="code-line" id="excerpt-2-L56" data-line="56">        )</span>
+<span class="code-line" id="excerpt-2-L57" data-line="57">        return</span>
+<span class="code-line" id="excerpt-2-L58" data-line="58"></span>
+<span class="code-line" id="excerpt-2-L59" data-line="59">    messagebox.showinfo(</span>
+<span class="code-line" id="excerpt-2-L60" data-line="60">        &quot;Medicine saved&quot;,</span>
+<span class="code-line" id="excerpt-2-L61" data-line="61">        f&quot;Medicine {medicine.code} was saved successfully.&quot;</span>
+<span class="code-line" id="excerpt-2-L62" data-line="62">    )</span></code></pre>
+      </div>
+    </details>
+<p><a class="source-reference" href="#gui-source-L13">gui.py, lines 13–62</a></p>
+</section><section class="guide-section" id="medicine-model" tabindex="-1" data-searchable data-keywords="Medicine ABC abstractmethod OrdinaryMedicine ControlledMedicine medicine_type MedicineType inheritance polymorphism overriding encapsulation unit_price frozen medicine_from_row requires_authorized_prescriber"><h2>Medicine objects and polymorphism</h2>
+<p>The integrated group build uses <code>Medicine(ABC)</code> as an abstract base class. <code>OrdinaryMedicine</code> and <code>ControlledMedicine</code> inherit its validated, frozen fields.</p>
+<p>Your form still calls <code>register_medicine()</code>. The catalogue service constructs the appropriate subclass and returns the saved object. <code>medicine_from_row()</code> reconstructs the correct subclass when reading a stored medicine.</p>
+<div class="table-scroll"><table><thead><tr><th>OOP concept</th><th>Actual implementation</th></tr></thead><tbody>
+<tr><th scope="row">Abstraction</th><td><code>Medicine</code> inherits <code>ABC</code> and declares the abstract <code>medicine_type</code> property.</td></tr>
+<tr><th scope="row">Validated state</th><td><code>__post_init__()</code> normalizes and validates constructor values. Frozen dataclass fields make normal attribute assignment read-only.</td></tr>
+<tr><th scope="row">Properties</th><td><code>unit_price</code> returns an exact Decimal value derived from the integer minor units.</td></tr>
+<tr><th scope="row">Inheritance and overriding</th><td>The subclasses provide their medicine type. <code>ControlledMedicine</code> overrides <code>requires_authorized_prescriber()</code> to return True.</td></tr>
+<tr><th scope="row">Polymorphism</th><td>The dispensing service calls <code>requires_authorized_prescriber()</code> on every reconstructed medicine. Ordinary medicines return False and controlled medicines return True through the same call.</td></tr>
+</tbody></table></div>
+<p><code>MedicineType</code> remains a string-compatible enum used by the category properties and existing callers. The subclass policy determines whether dispensing requires an authorized prescriber.</p>
+<details class="code-details" data-print="include">
+      <summary>Exact abstract medicine class and subclasses</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>medicines.py <span class="line-range">Lines 27–73</span></span><button class="copy-button" type="button" data-copy="excerpt-3">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact abstract medicine class and subclasses"><code id="excerpt-3"><span class="code-line" id="excerpt-3-L27" data-line="27">@dataclass(frozen=True)</span>
+<span class="code-line" id="excerpt-3-L28" data-line="28">class Medicine(ABC):</span>
+<span class="code-line" id="excerpt-3-L29" data-line="29">    &quot;&quot;&quot;Read-only domain fields keep every constructed medicine valid.&quot;&quot;&quot;</span>
+<span class="code-line" id="excerpt-3-L30" data-line="30"></span>
+<span class="code-line" id="excerpt-3-L31" data-line="31">    code: str</span>
+<span class="code-line" id="excerpt-3-L32" data-line="32">    name: str</span>
+<span class="code-line" id="excerpt-3-L33" data-line="33">    unit_price_minor: int</span>
+<span class="code-line" id="excerpt-3-L34" data-line="34">    reorder_level: int</span>
+<span class="code-line" id="excerpt-3-L35" data-line="35"></span>
+<span class="code-line" id="excerpt-3-L36" data-line="36">    def __post_init__(self):</span>
+<span class="code-line" id="excerpt-3-L37" data-line="37">        # Frozen dataclasses permit normalization during construction only.</span>
+<span class="code-line" id="excerpt-3-L38" data-line="38">        object.__setattr__(self, &quot;code&quot;, normalize_code(self.code))</span>
+<span class="code-line" id="excerpt-3-L39" data-line="39">        object.__setattr__(self, &quot;name&quot;, require_text(self.name, &quot;Medicine name&quot;))</span>
+<span class="code-line" id="excerpt-3-L40" data-line="40">        require_positive_integer(self.unit_price_minor, &quot;Unit price in minor units&quot;)</span>
+<span class="code-line" id="excerpt-3-L41" data-line="41">        require_nonnegative_integer(self.reorder_level, &quot;Reorder level&quot;)</span>
+<span class="code-line" id="excerpt-3-L42" data-line="42"></span>
+<span class="code-line" id="excerpt-3-L43" data-line="43">    @property</span>
+<span class="code-line" id="excerpt-3-L44" data-line="44">    def unit_price(self) -&gt; Decimal:</span>
+<span class="code-line" id="excerpt-3-L45" data-line="45">        &quot;&quot;&quot;Return an exact two-decimal value without binary floating point.&quot;&quot;&quot;</span>
+<span class="code-line" id="excerpt-3-L46" data-line="46">        return Decimal(self.unit_price_minor).scaleb(-2)</span>
+<span class="code-line" id="excerpt-3-L47" data-line="47"></span>
+<span class="code-line" id="excerpt-3-L48" data-line="48">    @property</span>
+<span class="code-line" id="excerpt-3-L49" data-line="49">    @abstractmethod</span>
+<span class="code-line" id="excerpt-3-L50" data-line="50">    def medicine_type(self) -&gt; MedicineType:</span>
+<span class="code-line" id="excerpt-3-L51" data-line="51">        &quot;&quot;&quot;Return the discriminator stored by the persistence layer.&quot;&quot;&quot;</span>
+<span class="code-line" id="excerpt-3-L52" data-line="52"></span>
+<span class="code-line" id="excerpt-3-L53" data-line="53">    def requires_authorized_prescriber(self) -&gt; bool:</span>
+<span class="code-line" id="excerpt-3-L54" data-line="54">        &quot;&quot;&quot;Ordinary medicines use the default authorization policy.&quot;&quot;&quot;</span>
+<span class="code-line" id="excerpt-3-L55" data-line="55">        return False</span>
+<span class="code-line" id="excerpt-3-L56" data-line="56"></span>
+<span class="code-line" id="excerpt-3-L57" data-line="57"></span>
+<span class="code-line" id="excerpt-3-L58" data-line="58">@dataclass(frozen=True)</span>
+<span class="code-line" id="excerpt-3-L59" data-line="59">class OrdinaryMedicine(Medicine):</span>
+<span class="code-line" id="excerpt-3-L60" data-line="60">    @property</span>
+<span class="code-line" id="excerpt-3-L61" data-line="61">    def medicine_type(self) -&gt; MedicineType:</span>
+<span class="code-line" id="excerpt-3-L62" data-line="62">        return MedicineType.ORDINARY</span>
+<span class="code-line" id="excerpt-3-L63" data-line="63"></span>
+<span class="code-line" id="excerpt-3-L64" data-line="64"></span>
+<span class="code-line" id="excerpt-3-L65" data-line="65">@dataclass(frozen=True)</span>
+<span class="code-line" id="excerpt-3-L66" data-line="66">class ControlledMedicine(Medicine):</span>
+<span class="code-line" id="excerpt-3-L67" data-line="67">    @property</span>
+<span class="code-line" id="excerpt-3-L68" data-line="68">    def medicine_type(self) -&gt; MedicineType:</span>
+<span class="code-line" id="excerpt-3-L69" data-line="69">        return MedicineType.CONTROLLED</span>
+<span class="code-line" id="excerpt-3-L70" data-line="70"></span>
+<span class="code-line" id="excerpt-3-L71" data-line="71">    def requires_authorized_prescriber(self) -&gt; bool:</span>
+<span class="code-line" id="excerpt-3-L72" data-line="72">        &quot;&quot;&quot;Override the policy used polymorphically by the dispensing service.&quot;&quot;&quot;</span>
+<span class="code-line" id="excerpt-3-L73" data-line="73">        return True</span></code></pre>
+      </div>
+    </details>
+</section><section class="guide-section" id="branches" tabindex="-1" data-searchable data-keywords="handle_create_branch create_branch unique duplicate Branch name id"><h2>Creating a branch</h2>
+<p><code>handle_create_branch()</code> passes the entry text to <code>create_branch()</code>. The service trims the name, rejects an empty name, and saves it in SQLite.</p>
+<p>The branch table uses a unique name with case-insensitive comparison. A repeated name becomes a <code>PharmacyError</code>, which the GUI catches as <code>ValueError</code>. A successful call returns a <code>Branch</code> object containing the generated database ID and saved name.</p>
+<p>The success message uses <code>branch.name</code>. Branch choices reload through the notebook refresh handler when the user changes tabs.</p>
+<details class="code-details" data-print="include">
+      <summary>Exact code for handle_create_branch()</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>gui.py <span class="line-range">Lines 63–80</span></span><button class="copy-button" type="button" data-copy="excerpt-4">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact code for handle_create_branch()"><code id="excerpt-4"><span class="code-line" id="excerpt-4-L63" data-line="63">def handle_create_branch():</span>
+<span class="code-line" id="excerpt-4-L64" data-line="64">    try:</span>
+<span class="code-line" id="excerpt-4-L65" data-line="65">        branch = create_branch(branch_name_entry.get())</span>
+<span class="code-line" id="excerpt-4-L66" data-line="66">    except ValueError as error:</span>
+<span class="code-line" id="excerpt-4-L67" data-line="67">        messagebox.showerror(&quot;Branch error&quot;, str(error))</span>
+<span class="code-line" id="excerpt-4-L68" data-line="68">        return</span>
+<span class="code-line" id="excerpt-4-L69" data-line="69">    except sqlite3.Error:</span>
+<span class="code-line" id="excerpt-4-L70" data-line="70">        messagebox.showerror(</span>
+<span class="code-line" id="excerpt-4-L71" data-line="71">            &quot;Database error&quot;,</span>
+<span class="code-line" id="excerpt-4-L72" data-line="72">            &quot;Could not save the branch. Please try again.&quot;</span>
+<span class="code-line" id="excerpt-4-L73" data-line="73">        )</span>
+<span class="code-line" id="excerpt-4-L74" data-line="74">        return</span>
+<span class="code-line" id="excerpt-4-L75" data-line="75"></span>
+<span class="code-line" id="excerpt-4-L76" data-line="76"></span>
+<span class="code-line" id="excerpt-4-L77" data-line="77">    messagebox.showinfo(</span>
+<span class="code-line" id="excerpt-4-L78" data-line="78">        &quot;Branch saved&quot;,</span>
+<span class="code-line" id="excerpt-4-L79" data-line="79">        f&quot;Branch {branch.name} was saved successfully.&quot;</span>
+<span class="code-line" id="excerpt-4-L80" data-line="80">    )</span></code></pre>
+      </div>
+    </details>
+<p><a class="source-reference" href="#gui-source-L63">gui.py, lines 63–80</a></p>
+</section><section class="guide-section" id="stock" tabindex="-1" data-searchable data-keywords="handle_receive_stock receive_stock branch_ids dictionary database ID quantity positive stock totals"><h2>Receiving stock at the correct branch</h2>
+<p><code>handle_receive_stock()</code> reads the branch name, medicine code, and quantity. It requires both selections and attempts to convert the quantity text with <code>int()</code>.</p>
+<p>A value such as <code>2.5</code> fails integer conversion. A value such as <code>-1</code> parses as an integer and then fails the service's positive-quantity rule.</p>
+<h3>Branch names map to stored IDs</h3>
+<pre class="small-code"><code>branch_ids = {branch.name: branch.id for branch in list_branches()}</code></pre>
+<p>The dictionary connects a displayed name to its actual database ID. Alphabetical dropdown positions can differ from IDs, so the save uses <code>branch_ids[branch_name]</code>.</p>
+<p><code>receive_stock()</code> confirms the branch and medicine exist, validates the quantity and integer limits, and adds the quantity to that branch's stock row in a transaction. Its return value is the new total. The GUI displays that total.</p>
+<p>Receiving 5 units and then 3 units for the same branch/medicine combination produces a total of 8. Each branch has its own row for that medicine.</p>
+<details class="code-details" data-print="include">
+      <summary>Exact code for handle_receive_stock()</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>gui.py <span class="line-range">Lines 95–137</span></span><button class="copy-button" type="button" data-copy="excerpt-5">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact code for handle_receive_stock()"><code id="excerpt-5"><span class="code-line" id="excerpt-5-L95" data-line="95">def handle_receive_stock():</span>
+<span class="code-line" id="excerpt-5-L96" data-line="96">    branch_name = stock_branch_combo.get()</span>
+<span class="code-line" id="excerpt-5-L97" data-line="97">    medicine_code = stock_medicine_combo.get()</span>
+<span class="code-line" id="excerpt-5-L98" data-line="98">    quantity_text = stock_quantity_entry.get().strip()</span>
+<span class="code-line" id="excerpt-5-L99" data-line="99"></span>
+<span class="code-line" id="excerpt-5-L100" data-line="100">    if not branch_name or not medicine_code:</span>
+<span class="code-line" id="excerpt-5-L101" data-line="101">        messagebox.showerror(&quot;Stock error&quot;, &quot;Select a branch and medicine.&quot;)</span>
+<span class="code-line" id="excerpt-5-L102" data-line="102">        return</span>
+<span class="code-line" id="excerpt-5-L103" data-line="103"></span>
+<span class="code-line" id="excerpt-5-L104" data-line="104">    try:</span>
+<span class="code-line" id="excerpt-5-L105" data-line="105">        quantity = int(quantity_text)</span>
+<span class="code-line" id="excerpt-5-L106" data-line="106">    except ValueError:</span>
+<span class="code-line" id="excerpt-5-L107" data-line="107">        messagebox.showerror(</span>
+<span class="code-line" id="excerpt-5-L108" data-line="108">            &quot;Stock error&quot;,</span>
+<span class="code-line" id="excerpt-5-L109" data-line="109">            &quot;Quantity must be a positive whole number.&quot;</span>
+<span class="code-line" id="excerpt-5-L110" data-line="110">        )</span>
+<span class="code-line" id="excerpt-5-L111" data-line="111">        return</span>
+<span class="code-line" id="excerpt-5-L112" data-line="112"></span>
+<span class="code-line" id="excerpt-5-L113" data-line="113">    try:</span>
+<span class="code-line" id="excerpt-5-L114" data-line="114">        branch_ids = {</span>
+<span class="code-line" id="excerpt-5-L115" data-line="115">            branch.name: branch.id for branch in list_branches()</span>
+<span class="code-line" id="excerpt-5-L116" data-line="116">        }</span>
+<span class="code-line" id="excerpt-5-L117" data-line="117"></span>
+<span class="code-line" id="excerpt-5-L118" data-line="118">        if branch_name not in branch_ids:</span>
+<span class="code-line" id="excerpt-5-L119" data-line="119">            messagebox.showerror(&quot;Stock error&quot;, &quot;Select an existing branch.&quot;)</span>
+<span class="code-line" id="excerpt-5-L120" data-line="120">            return</span>
+<span class="code-line" id="excerpt-5-L121" data-line="121"></span>
+<span class="code-line" id="excerpt-5-L122" data-line="122">        total = receive_stock(</span>
+<span class="code-line" id="excerpt-5-L123" data-line="123">            branch_ids[branch_name],</span>
+<span class="code-line" id="excerpt-5-L124" data-line="124">            medicine_code,</span>
+<span class="code-line" id="excerpt-5-L125" data-line="125">            quantity</span>
+<span class="code-line" id="excerpt-5-L126" data-line="126">        )</span>
+<span class="code-line" id="excerpt-5-L127" data-line="127">    except ValueError as error:</span>
+<span class="code-line" id="excerpt-5-L128" data-line="128">        messagebox.showerror(&quot;Stock error&quot;, str(error))</span>
+<span class="code-line" id="excerpt-5-L129" data-line="129">        return</span>
+<span class="code-line" id="excerpt-5-L130" data-line="130">    except sqlite3.Error:</span>
+<span class="code-line" id="excerpt-5-L131" data-line="131">        messagebox.showerror(&quot;Database error&quot;, &quot;Could not receive stock.&quot;)</span>
+<span class="code-line" id="excerpt-5-L132" data-line="132">        return</span>
+<span class="code-line" id="excerpt-5-L133" data-line="133"></span>
+<span class="code-line" id="excerpt-5-L134" data-line="134">    messagebox.showinfo(</span>
+<span class="code-line" id="excerpt-5-L135" data-line="135">        &quot;Stock received&quot;,</span>
+<span class="code-line" id="excerpt-5-L136" data-line="136">        f&quot;{medicine_code} at {branch_name}\nNew quantity: {total}&quot;</span>
+<span class="code-line" id="excerpt-5-L137" data-line="137">    )</span></code></pre>
+      </div>
+    </details>
+<p><a class="source-reference" href="#gui-source-L95">gui.py, lines 95–137</a></p>
+</section><section class="guide-section" id="draft" tabindex="-1" data-searchable data-keywords="handle_add_line draft_lines tuple append Listbox memory multiple lines"><h2>Building a prescription draft</h2>
+<p><code>draft_lines</code> is a list shared by the prescription callbacks. Each item is a tuple containing a medicine code and integer quantity.</p>
+<pre class="small-code"><code>[("MED001", 2), ("MED002", 1)]</code></pre>
+<p><code>handle_add_line()</code> checks that a medicine is selected and that its quantity is a positive integer. It appends the pair to the list and inserts a readable line in the Listbox.</p>
+<p>The function clears the quantity Entry so the user can enter the next line. Appending to the shared list mutates the existing list object, so the callback can use it directly.</p>
+<p>The draft lives in application memory. Saving stores it as a prescription in SQLite. A successful save clears both the Python list and the Listbox.</p>
+<details class="code-details" data-print="include">
+      <summary>Exact code for handle_add_line()</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>gui.py <span class="line-range">Lines 138–157</span></span><button class="copy-button" type="button" data-copy="excerpt-6">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact code for handle_add_line()"><code id="excerpt-6"><span class="code-line" id="excerpt-6-L138" data-line="138">def handle_add_line():</span>
+<span class="code-line" id="excerpt-6-L139" data-line="139">    medicine_code = prescription_medicine_combo.get()</span>
+<span class="code-line" id="excerpt-6-L140" data-line="140"></span>
+<span class="code-line" id="excerpt-6-L141" data-line="141">    if not medicine_code:</span>
+<span class="code-line" id="excerpt-6-L142" data-line="142">        messagebox.showerror(&quot;Prescription error&quot;, &quot;Select a medicine.&quot;)</span>
+<span class="code-line" id="excerpt-6-L143" data-line="143">        return</span>
+<span class="code-line" id="excerpt-6-L144" data-line="144"></span>
+<span class="code-line" id="excerpt-6-L145" data-line="145">    try:</span>
+<span class="code-line" id="excerpt-6-L146" data-line="146">        quantity = int(prescription_quantity_entry.get())</span>
+<span class="code-line" id="excerpt-6-L147" data-line="147">    except ValueError:</span>
+<span class="code-line" id="excerpt-6-L148" data-line="148">        messagebox.showerror(&quot;Prescription error&quot;, &quot;Enter a whole-number quantity.&quot;)</span>
+<span class="code-line" id="excerpt-6-L149" data-line="149">        return</span>
+<span class="code-line" id="excerpt-6-L150" data-line="150"></span>
+<span class="code-line" id="excerpt-6-L151" data-line="151">    if quantity &lt;= 0:</span>
+<span class="code-line" id="excerpt-6-L152" data-line="152">        messagebox.showerror(&quot;Prescription error&quot;, &quot;Quantity must be greater than zero.&quot;)</span>
+<span class="code-line" id="excerpt-6-L153" data-line="153">        return</span>
+<span class="code-line" id="excerpt-6-L154" data-line="154"></span>
+<span class="code-line" id="excerpt-6-L155" data-line="155">    draft_lines.append((medicine_code, quantity))</span>
+<span class="code-line" id="excerpt-6-L156" data-line="156">    prescription_lines_list.insert(tk.END, f&quot;{medicine_code} - {quantity}&quot;)</span>
+<span class="code-line" id="excerpt-6-L157" data-line="157">    prescription_quantity_entry.delete(0, tk.END)</span></code></pre>
+      </div>
+    </details>
+<p><a class="source-reference" href="#gui-source-L138">gui.py, lines 138–157</a></p>
+</section><section class="guide-section" id="save" tabindex="-1" data-searchable data-keywords="handle_save_prescription create_prescription Pending patient_id copy lines save"><h2>Saving a Pending prescription</h2>
+<p><code>handle_save_prescription()</code> requires a patient ID, a selected branch, and at least one draft medicine line. It maps the branch name to its saved ID and calls <code>create_prescription()</code>.</p>
+<p><code>list(draft_lines)</code> gives the service a copy of the current draft. The <code>patient_id=</code> keyword passes the fictional identifier entered in the form.</p>
+<ol class="steps"><li>The service validates the branch, patient text, and medicine quantities and checks that the medicines exist.</li><li>Repeated medicine codes are combined into one total per code.</li><li>The service inserts the prescription and its lines together and returns the prescription ID.</li><li>The GUI clears the draft only after that successful return, then displays the ID and Pending status.</li></ol>
+<p>Saving records a Pending prescription. Stock deductions occur when dispensing succeeds. A controlled prescription can be saved with an unapproved prescriber code, and the dispensing transaction checks authorization.</p>
+<p>The integrated service normalizes an empty optional prescriber code to <code>None</code>, which SQLite stores as NULL.</p>
+<p>Patient validation checks nonblank text. Use fictional IDs such as <code>TEST-P001</code> in this project.</p>
+<details class="code-details" data-print="include">
+      <summary>Exact code for handle_save_prescription()</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>gui.py <span class="line-range">Lines 158–197</span></span><button class="copy-button" type="button" data-copy="excerpt-7">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact code for handle_save_prescription()"><code id="excerpt-7"><span class="code-line" id="excerpt-7-L158" data-line="158">def handle_save_prescription():</span>
+<span class="code-line" id="excerpt-7-L159" data-line="159">    patient_id = prescription_patient_entry.get().strip()</span>
+<span class="code-line" id="excerpt-7-L160" data-line="160">    branch_name = prescription_branch_combo.get()</span>
+<span class="code-line" id="excerpt-7-L161" data-line="161">    prescriber_code = prescription_prescriber_entry.get().strip()</span>
+<span class="code-line" id="excerpt-7-L162" data-line="162"></span>
+<span class="code-line" id="excerpt-7-L163" data-line="163">    if not patient_id or not branch_name or not draft_lines:</span>
+<span class="code-line" id="excerpt-7-L164" data-line="164">        messagebox.showerror(</span>
+<span class="code-line" id="excerpt-7-L165" data-line="165">            &quot;Prescription error&quot;,</span>
+<span class="code-line" id="excerpt-7-L166" data-line="166">            &quot;Enter a fictional patient ID, select a branch, and add medicine lines.&quot;</span>
+<span class="code-line" id="excerpt-7-L167" data-line="167">        )</span>
+<span class="code-line" id="excerpt-7-L168" data-line="168">        return</span>
+<span class="code-line" id="excerpt-7-L169" data-line="169"></span>
+<span class="code-line" id="excerpt-7-L170" data-line="170">    try:</span>
+<span class="code-line" id="excerpt-7-L171" data-line="171">        branch_ids = {</span>
+<span class="code-line" id="excerpt-7-L172" data-line="172">            branch.name: branch.id for branch in list_branches()</span>
+<span class="code-line" id="excerpt-7-L173" data-line="173">        }</span>
+<span class="code-line" id="excerpt-7-L174" data-line="174"></span>
+<span class="code-line" id="excerpt-7-L175" data-line="175">        if branch_name not in branch_ids:</span>
+<span class="code-line" id="excerpt-7-L176" data-line="176">            messagebox.showerror(&quot;Prescription error&quot;, &quot;Select an existing branch.&quot;)</span>
+<span class="code-line" id="excerpt-7-L177" data-line="177">            return</span>
+<span class="code-line" id="excerpt-7-L178" data-line="178"></span>
+<span class="code-line" id="excerpt-7-L179" data-line="179">        prescription_id = create_prescription(</span>
+<span class="code-line" id="excerpt-7-L180" data-line="180">            branch_ids[branch_name],</span>
+<span class="code-line" id="excerpt-7-L181" data-line="181">            prescriber_code,</span>
+<span class="code-line" id="excerpt-7-L182" data-line="182">            list(draft_lines),</span>
+<span class="code-line" id="excerpt-7-L183" data-line="183">            patient_id=patient_id</span>
+<span class="code-line" id="excerpt-7-L184" data-line="184">        )</span>
+<span class="code-line" id="excerpt-7-L185" data-line="185">    except ValueError as error:</span>
+<span class="code-line" id="excerpt-7-L186" data-line="186">        messagebox.showerror(&quot;Prescription error&quot;, str(error))</span>
+<span class="code-line" id="excerpt-7-L187" data-line="187">        return</span>
+<span class="code-line" id="excerpt-7-L188" data-line="188">    except sqlite3.Error:</span>
+<span class="code-line" id="excerpt-7-L189" data-line="189">        messagebox.showerror(&quot;Database error&quot;, &quot;Could not save the prescription.&quot;)</span>
+<span class="code-line" id="excerpt-7-L190" data-line="190">        return</span>
+<span class="code-line" id="excerpt-7-L191" data-line="191"></span>
+<span class="code-line" id="excerpt-7-L192" data-line="192">    draft_lines.clear()</span>
+<span class="code-line" id="excerpt-7-L193" data-line="193">    prescription_lines_list.delete(0, tk.END)</span>
+<span class="code-line" id="excerpt-7-L194" data-line="194">    messagebox.showinfo(</span>
+<span class="code-line" id="excerpt-7-L195" data-line="195">        &quot;Prescription saved&quot;,</span>
+<span class="code-line" id="excerpt-7-L196" data-line="196">        f&quot;Prescription {prescription_id} saved as Pending.&quot;</span>
+<span class="code-line" id="excerpt-7-L197" data-line="197">    )</span></code></pre>
+      </div>
+    </details>
+<p><a class="source-reference" href="#gui-source-L158">gui.py, lines 158–197</a></p>
+</section><section class="guide-section" id="table" tabindex="-1" data-searchable data-keywords="refresh_prescriptions Treeview iid row ID table get_children insert status"><h2>Displaying saved prescriptions</h2>
+<p><code>refresh_prescriptions()</code> reads saved prescriptions and creates a dictionary from branch IDs to branch names. It clears the old table rows and inserts the current database results.</p>
+<p>Each row displays the prescription ID, patient ID, branch name, and status. The inserted <code>iid=str(record.id)</code> also gives the row its actual prescription ID as a string.</p>
+<p>That identifier connects the selected table row to the record the service should dispense. The mapping works even when the table order changes.</p>
+<details class="code-details" data-print="include">
+      <summary>Exact code for refresh_prescriptions()</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>gui.py <span class="line-range">Lines 198–221</span></span><button class="copy-button" type="button" data-copy="excerpt-8">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact code for refresh_prescriptions()"><code id="excerpt-8"><span class="code-line" id="excerpt-8-L198" data-line="198">def refresh_prescriptions(event=None):</span>
+<span class="code-line" id="excerpt-8-L199" data-line="199">    try:</span>
+<span class="code-line" id="excerpt-8-L200" data-line="200">        records = list_prescriptions()</span>
+<span class="code-line" id="excerpt-8-L201" data-line="201">        branch_names = {</span>
+<span class="code-line" id="excerpt-8-L202" data-line="202">            branch.id: branch.name for branch in list_branches()</span>
+<span class="code-line" id="excerpt-8-L203" data-line="203">        }</span>
+<span class="code-line" id="excerpt-8-L204" data-line="204">    except sqlite3.Error:</span>
+<span class="code-line" id="excerpt-8-L205" data-line="205">        messagebox.showerror(&quot;Database error&quot;, &quot;Could not load prescriptions.&quot;)</span>
+<span class="code-line" id="excerpt-8-L206" data-line="206">        return</span>
+<span class="code-line" id="excerpt-8-L207" data-line="207"></span>
+<span class="code-line" id="excerpt-8-L208" data-line="208">    dispense_tree.delete(*dispense_tree.get_children())</span>
+<span class="code-line" id="excerpt-8-L209" data-line="209"></span>
+<span class="code-line" id="excerpt-8-L210" data-line="210">    for record in records:</span>
+<span class="code-line" id="excerpt-8-L211" data-line="211">        dispense_tree.insert(</span>
+<span class="code-line" id="excerpt-8-L212" data-line="212">            &quot;&quot;,</span>
+<span class="code-line" id="excerpt-8-L213" data-line="213">            tk.END,</span>
+<span class="code-line" id="excerpt-8-L214" data-line="214">            iid=str(record.id),</span>
+<span class="code-line" id="excerpt-8-L215" data-line="215">            values=(</span>
+<span class="code-line" id="excerpt-8-L216" data-line="216">                record.id,</span>
+<span class="code-line" id="excerpt-8-L217" data-line="217">                record.patient_id,</span>
+<span class="code-line" id="excerpt-8-L218" data-line="218">                branch_names.get(record.branch_id, record.branch_id),</span>
+<span class="code-line" id="excerpt-8-L219" data-line="219">                record.status</span>
+<span class="code-line" id="excerpt-8-L220" data-line="220">            )</span>
+<span class="code-line" id="excerpt-8-L221" data-line="221">        )</span></code></pre>
+      </div>
+    </details>
+<p><a class="source-reference" href="#gui-source-L198">gui.py, lines 198–221</a></p>
+</section><section class="guide-section" id="dispense" tabindex="-1" data-searchable data-keywords="handle_dispense dispense_prescription transaction atomic rollback BEGIN IMMEDIATE Controlled allow-list Pending Dispensed Cancelled"><h2>Dispensing and rollback</h2>
+<p><code>handle_dispense()</code> checks the table selection and converts the selected row identifier to an integer prescription ID. It calls <code>dispense_prescription()</code>, displays the result, and reloads the prescription table.</p>
+<h3>The service owns the transaction</h3>
+<ol class="steps"><li><code>BEGIN IMMEDIATE</code> reserves SQLite's writer before checking status and stock.</li><li>The service requires Pending status and loads every prescription line.</li><li><code>medicine_from_row()</code> reconstructs medicine objects. The service calls <code>requires_authorized_prescriber()</code> on them. If any object requires authorization, the stored prescriber code must appear in the simulated allow-list.</li><li>Stock updates use the selected branch and require enough quantity for each line.</li><li>All deductions and the change to Dispensed commit together. An exception causes the connection context to roll back the transaction.</li></ol>
+<p>If the second line has insufficient stock, the rollback restores an earlier deduction from the first line. The prescription stays Pending. A second dispense attempt on a Dispensed record produces a status error.</p>
+<p>The backend supports Pending, Dispensed, and Cancelled statuses. This GUI provides creation and dispensing actions and displays the status supplied by the service.</p>
+<details class="code-details" data-print="include">
+      <summary>Exact code for handle_dispense()</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>gui.py <span class="line-range">Lines 222–243</span></span><button class="copy-button" type="button" data-copy="excerpt-9">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact code for handle_dispense()"><code id="excerpt-9"><span class="code-line" id="excerpt-9-L222" data-line="222">def handle_dispense():</span>
+<span class="code-line" id="excerpt-9-L223" data-line="223">    selected = dispense_tree.selection()</span>
+<span class="code-line" id="excerpt-9-L224" data-line="224"></span>
+<span class="code-line" id="excerpt-9-L225" data-line="225">    if not selected:</span>
+<span class="code-line" id="excerpt-9-L226" data-line="226">        messagebox.showerror(&quot;Dispense error&quot;, &quot;Select a prescription first.&quot;)</span>
+<span class="code-line" id="excerpt-9-L227" data-line="227">        return</span>
+<span class="code-line" id="excerpt-9-L228" data-line="228"></span>
+<span class="code-line" id="excerpt-9-L229" data-line="229">    prescription_id = int(selected[0])</span>
+<span class="code-line" id="excerpt-9-L230" data-line="230"></span>
+<span class="code-line" id="excerpt-9-L231" data-line="231">    try:</span>
+<span class="code-line" id="excerpt-9-L232" data-line="232">        dispense_prescription(prescription_id)</span>
+<span class="code-line" id="excerpt-9-L233" data-line="233">    except ValueError as error:</span>
+<span class="code-line" id="excerpt-9-L234" data-line="234">        messagebox.showerror(&quot;Dispense error&quot;, str(error))</span>
+<span class="code-line" id="excerpt-9-L235" data-line="235">    except sqlite3.Error:</span>
+<span class="code-line" id="excerpt-9-L236" data-line="236">        messagebox.showerror(&quot;Database error&quot;, &quot;Could not dispense the prescription.&quot;)</span>
+<span class="code-line" id="excerpt-9-L237" data-line="237">    else:</span>
+<span class="code-line" id="excerpt-9-L238" data-line="238">        messagebox.showinfo(</span>
+<span class="code-line" id="excerpt-9-L239" data-line="239">            &quot;Dispensed&quot;,</span>
+<span class="code-line" id="excerpt-9-L240" data-line="240">            f&quot;Prescription {prescription_id} was dispensed successfully.&quot;</span>
+<span class="code-line" id="excerpt-9-L241" data-line="241">        )</span>
+<span class="code-line" id="excerpt-9-L242" data-line="242"></span>
+<span class="code-line" id="excerpt-9-L243" data-line="243">    refresh_prescriptions()</span></code></pre>
+      </div>
+    </details>
+<p><a class="source-reference" href="#gui-source-L222">gui.py, lines 222–243</a></p>
+<details class="code-details" data-print="include">
+      <summary>Exact dispensing service and transaction</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>prescriptions.py <span class="line-range">Lines 104–171</span></span><button class="copy-button" type="button" data-copy="excerpt-10">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact dispensing service and transaction"><code id="excerpt-10"><span class="code-line" id="excerpt-10-L104" data-line="104">def dispense_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH) -&gt; None:</span>
+<span class="code-line" id="excerpt-10-L105" data-line="105">    &quot;&quot;&quot;Deduct all prescription quantities and mark it dispensed in one transaction.&quot;&quot;&quot;</span>
+<span class="code-line" id="excerpt-10-L106" data-line="106">    prescription_id = require_positive_integer(prescription_id, &quot;Prescription ID&quot;)</span>
+<span class="code-line" id="excerpt-10-L107" data-line="107">    with closing(connect(db_path)) as connection, connection:</span>
+<span class="code-line" id="excerpt-10-L108" data-line="108">        # Reserve SQLite&#x27;s writer before checking status or changing stock.</span>
+<span class="code-line" id="excerpt-10-L109" data-line="109">        connection.execute(&quot;BEGIN IMMEDIATE&quot;)</span>
+<span class="code-line" id="excerpt-10-L110" data-line="110">        prescription = connection.execute(</span>
+<span class="code-line" id="excerpt-10-L111" data-line="111">            &quot;SELECT branch_id, prescriber_code, status FROM prescriptions WHERE id = ?&quot;,</span>
+<span class="code-line" id="excerpt-10-L112" data-line="112">            (prescription_id,),</span>
+<span class="code-line" id="excerpt-10-L113" data-line="113">        ).fetchone()</span>
+<span class="code-line" id="excerpt-10-L114" data-line="114">        if prescription is None:</span>
+<span class="code-line" id="excerpt-10-L115" data-line="115">            raise PharmacyError(f&quot;Prescription {prescription_id} does not exist.&quot;)</span>
+<span class="code-line" id="excerpt-10-L116" data-line="116">        if prescription[&quot;status&quot;] != &quot;Pending&quot;:</span>
+<span class="code-line" id="excerpt-10-L117" data-line="117">            raise PharmacyError(</span>
+<span class="code-line" id="excerpt-10-L118" data-line="118">                f&quot;Prescription {prescription_id} is {prescription[&#x27;status&#x27;].lower()} &quot;</span>
+<span class="code-line" id="excerpt-10-L119" data-line="119">                &quot;and cannot be dispensed.&quot;</span>
+<span class="code-line" id="excerpt-10-L120" data-line="120">            )</span>
+<span class="code-line" id="excerpt-10-L121" data-line="121"></span>
+<span class="code-line" id="excerpt-10-L122" data-line="122">        lines = connection.execute(</span>
+<span class="code-line" id="excerpt-10-L123" data-line="123">            &quot;&quot;&quot;</span>
+<span class="code-line" id="excerpt-10-L124" data-line="124">            SELECT m.code, m.name, m.unit_price_minor, m.reorder_level,</span>
+<span class="code-line" id="excerpt-10-L125" data-line="125">                   m.medicine_type, p.quantity</span>
+<span class="code-line" id="excerpt-10-L126" data-line="126">            FROM prescription_lines AS p</span>
+<span class="code-line" id="excerpt-10-L127" data-line="127">            JOIN medicines AS m ON m.code = p.medicine_code</span>
+<span class="code-line" id="excerpt-10-L128" data-line="128">            WHERE p.prescription_id = ?</span>
+<span class="code-line" id="excerpt-10-L129" data-line="129">            ORDER BY p.medicine_code</span>
+<span class="code-line" id="excerpt-10-L130" data-line="130">            &quot;&quot;&quot;,</span>
+<span class="code-line" id="excerpt-10-L131" data-line="131">            (prescription_id,),</span>
+<span class="code-line" id="excerpt-10-L132" data-line="132">        ).fetchall()</span>
+<span class="code-line" id="excerpt-10-L133" data-line="133">        if not lines:</span>
+<span class="code-line" id="excerpt-10-L134" data-line="134">            raise PharmacyError(f&quot;Prescription {prescription_id} has no medicine lines.&quot;)</span>
+<span class="code-line" id="excerpt-10-L135" data-line="135"></span>
+<span class="code-line" id="excerpt-10-L136" data-line="136">        medicines = [medicine_from_row(line) for line in lines]</span>
+<span class="code-line" id="excerpt-10-L137" data-line="137">        if any(medicine.requires_authorized_prescriber() for medicine in medicines):</span>
+<span class="code-line" id="excerpt-10-L138" data-line="138">            approved_prescriber = connection.execute(</span>
+<span class="code-line" id="excerpt-10-L139" data-line="139">                &quot;SELECT 1 FROM prescribers WHERE code = ?&quot;, (prescription[&quot;prescriber_code&quot;],)</span>
+<span class="code-line" id="excerpt-10-L140" data-line="140">            ).fetchone()</span>
+<span class="code-line" id="excerpt-10-L141" data-line="141">            if approved_prescriber is None:</span>
+<span class="code-line" id="excerpt-10-L142" data-line="142">                raise PharmacyError(</span>
+<span class="code-line" id="excerpt-10-L143" data-line="143">                    &quot;Controlled medicines require a prescriber on the simulated allow-list.&quot;</span>
+<span class="code-line" id="excerpt-10-L144" data-line="144">                )</span>
+<span class="code-line" id="excerpt-10-L145" data-line="145"></span>
+<span class="code-line" id="excerpt-10-L146" data-line="146">        branch_id = prescription[&quot;branch_id&quot;]</span>
+<span class="code-line" id="excerpt-10-L147" data-line="147">        for line in lines:</span>
+<span class="code-line" id="excerpt-10-L148" data-line="148">            code = line[&quot;code&quot;]</span>
+<span class="code-line" id="excerpt-10-L149" data-line="149">            quantity = line[&quot;quantity&quot;]</span>
+<span class="code-line" id="excerpt-10-L150" data-line="150">            result = connection.execute(</span>
+<span class="code-line" id="excerpt-10-L151" data-line="151">                &quot;&quot;&quot;</span>
+<span class="code-line" id="excerpt-10-L152" data-line="152">                UPDATE stock SET quantity = quantity - ?</span>
+<span class="code-line" id="excerpt-10-L153" data-line="153">                WHERE branch_id = ? AND medicine_code = ? AND quantity &gt;= ?</span>
+<span class="code-line" id="excerpt-10-L154" data-line="154">                &quot;&quot;&quot;,</span>
+<span class="code-line" id="excerpt-10-L155" data-line="155">                (quantity, branch_id, code, quantity),</span>
+<span class="code-line" id="excerpt-10-L156" data-line="156">            )</span>
+<span class="code-line" id="excerpt-10-L157" data-line="157">            if result.rowcount == 0:</span>
+<span class="code-line" id="excerpt-10-L158" data-line="158">                stock = connection.execute(</span>
+<span class="code-line" id="excerpt-10-L159" data-line="159">                    &quot;SELECT quantity FROM stock WHERE branch_id = ? AND medicine_code = ?&quot;,</span>
+<span class="code-line" id="excerpt-10-L160" data-line="160">                    (branch_id, code),</span>
+<span class="code-line" id="excerpt-10-L161" data-line="161">                ).fetchone()</span>
+<span class="code-line" id="excerpt-10-L162" data-line="162">                available = stock[&quot;quantity&quot;] if stock else 0</span>
+<span class="code-line" id="excerpt-10-L163" data-line="163">                # This exception rolls back earlier lines through the connection context manager.</span>
+<span class="code-line" id="excerpt-10-L164" data-line="164">                raise PharmacyError(</span>
+<span class="code-line" id="excerpt-10-L165" data-line="165">                    f&quot;Insufficient stock for {code} at this branch. &quot;</span>
+<span class="code-line" id="excerpt-10-L166" data-line="166">                    f&quot;Need {quantity}, available {available}.&quot;</span>
+<span class="code-line" id="excerpt-10-L167" data-line="167">                )</span>
+<span class="code-line" id="excerpt-10-L168" data-line="168"></span>
+<span class="code-line" id="excerpt-10-L169" data-line="169">        connection.execute(</span>
+<span class="code-line" id="excerpt-10-L170" data-line="170">            &quot;UPDATE prescriptions SET status = &#x27;Dispensed&#x27; WHERE id = ?&quot;, (prescription_id,)</span>
+<span class="code-line" id="excerpt-10-L171" data-line="171">        )</span></code></pre>
+      </div>
+    </details>
+</section><section class="guide-section" id="refresh" tabindex="-1" data-searchable data-keywords="refresh_stock_choices event None NotebookTabChanged bind add lambda automatic refresh dropdown values"><h2>Refreshing choices and tab contents</h2>
+<p><code>refresh_stock_choices(event=None)</code> reloads saved branches and medicines, then assigns the choices to four comboboxes. It loads the lists before referring to them.</p>
+<p>The optional <code>event</code> parameter accepts the event object sent by Tkinter. A direct Python call can use the default value.</p>
+<details class="code-details" data-print="include">
+      <summary>Exact code for refresh_stock_choices()</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>gui.py <span class="line-range">Lines 81–94</span></span><button class="copy-button" type="button" data-copy="excerpt-11">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact code for refresh_stock_choices()"><code id="excerpt-11"><span class="code-line" id="excerpt-11-L81" data-line="81">def refresh_stock_choices(event=None):</span>
+<span class="code-line" id="excerpt-11-L82" data-line="82">    try:</span>
+<span class="code-line" id="excerpt-11-L83" data-line="83">        branches = list_branches()</span>
+<span class="code-line" id="excerpt-11-L84" data-line="84">        medicines = list_medicines()</span>
+<span class="code-line" id="excerpt-11-L85" data-line="85">    except sqlite3.Error:</span>
+<span class="code-line" id="excerpt-11-L86" data-line="86">        messagebox.showerror(</span>
+<span class="code-line" id="excerpt-11-L87" data-line="87">           &quot;Database error&quot;,</span>
+<span class="code-line" id="excerpt-11-L88" data-line="88">           &quot;Could not load branches and medicines.&quot;</span>
+<span class="code-line" id="excerpt-11-L89" data-line="89">        )</span>
+<span class="code-line" id="excerpt-11-L90" data-line="90">        return</span>
+<span class="code-line" id="excerpt-11-L91" data-line="91">    stock_branch_combo[&quot;values&quot;] = [branch.name for branch in branches]</span>
+<span class="code-line" id="excerpt-11-L92" data-line="92">    stock_medicine_combo[&quot;values&quot;] = [medicine.code for medicine in medicines]</span>
+<span class="code-line" id="excerpt-11-L93" data-line="93">    prescription_branch_combo[&quot;values&quot;] = [branch.name for branch in branches]</span>
+<span class="code-line" id="excerpt-11-L94" data-line="94">    prescription_medicine_combo[&quot;values&quot;] = [medicine.code for medicine in medicines]</span></code></pre>
+      </div>
+    </details>
+<h3>Three handlers share the tab-change event</h3>
+<p><code>&lt;&lt;NotebookTabChanged&gt;&gt;</code> fires when the selected notebook tab changes. The first binding refreshes dropdowns. The next refreshes saved prescriptions. The final binding refreshes the low-stock component.</p>
+<p><code>add="+"</code> appends the later handlers to the existing binding. The lambda accepts Tkinter's event argument and calls the component's parameterless <code>refresh()</code> method.</p>
+<details class="code-details" data-print="include">
+      <summary>Exact event bindings and main loop</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>gui.py <span class="line-range">Lines 371–378</span></span><button class="copy-button" type="button" data-copy="excerpt-12">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact event bindings and main loop"><code id="excerpt-12"><span class="code-line" id="excerpt-12-L371" data-line="371">notebook.bind(&quot;&lt;&lt;NotebookTabChanged&gt;&gt;&quot;, refresh_stock_choices)</span>
+<span class="code-line" id="excerpt-12-L372" data-line="372">notebook.bind(&quot;&lt;&lt;NotebookTabChanged&gt;&gt;&quot;, refresh_prescriptions, add=&quot;+&quot;)</span>
+<span class="code-line" id="excerpt-12-L373" data-line="373">notebook.bind(</span>
+<span class="code-line" id="excerpt-12-L374" data-line="374">    &quot;&lt;&lt;NotebookTabChanged&gt;&gt;&quot;,</span>
+<span class="code-line" id="excerpt-12-L375" data-line="375">    lambda event: low_stock_tab.refresh(),</span>
+<span class="code-line" id="excerpt-12-L376" data-line="376">    add=&quot;+&quot;</span>
+<span class="code-line" id="excerpt-12-L377" data-line="377">)</span>
+<span class="code-line" id="excerpt-12-L378" data-line="378">window.mainloop()</span></code></pre>
+      </div>
+    </details>
+</section><section class="guide-section" id="low-stock" tabindex="-1" data-searchable data-keywords="LowStockView class inheritance self super __init__ refresh clear report _load_report &lt;= equality low stock grid"><h2>The LowStockView class</h2>
+<p><code>class LowStockView(ttk.Frame)</code> inherits the themed Frame widget. Its <code>__init__()</code> method calls <code>super().__init__()</code>, then sets up the controls and state held on <code>self</code>.</p>
+<p>Attributes such as <code>self.branch_selector</code>, <code>self.report</code>, <code>self.status</code>, and <code>self.branch_ids</code> belong to this component instance. This groups the low-stock interface in one reusable frame.</p>
+<div class="table-scroll"><table><thead><tr><th>Method</th><th>Purpose</th><th>Source lines</th></tr></thead><tbody><tr><th scope="row"><code>__init__()</code></th><td>Create the component's widgets and configure its grid layout.</td><td>11–42</td></tr><tr><th scope="row"><code>refresh()</code></th><td>Reload branch choices, keep a valid selection, and load the report.</td><td>44–60</td></tr><tr><th scope="row"><code>_clear_report()</code></th><td>Delete the currently displayed report rows.</td><td>62–64</td></tr><tr><th scope="row"><code>_load_report()</code></th><td>Query the selected branch, display rows, and update the status text.</td><td>66–82</td></tr></tbody></table></div>
+<p><code>refresh()</code> reloads branches and maps labels such as <code>Lake Campus (#4)</code> to the actual database ID. The number in that example is illustrative. A branch-selection event or the Refresh button also reloads the report.</p>
+<h3>The threshold includes equality</h3>
+<p>The service query uses <code>s.quantity &lt;= m.reorder_level</code> for stock rows tracked at the chosen branch.</p>
+<div class="table-scroll"><table><thead><tr><th>On hand</th><th>Reorder level</th><th>Appears in Low Stock</th></tr></thead><tbody><tr><td>3</td><td>5</td><td>Yes</td></tr><tr><td>5</td><td>5</td><td>Yes</td></tr><tr><td>6</td><td>5</td><td>No</td></tr></tbody></table></div>
+<p>The status text reports the number of tracked medicines at or below their thresholds. Empty and database-error states also display a status message.</p>
+<p>If loading branches fails, the latest refresh method clears cached branch choices, the selection, and report rows before displaying its error status.</p>
+<details class="code-details" data-print="include">
+      <summary>Exact LowStockView class</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>low_stock_view.py <span class="line-range">Lines 10–82</span></span><button class="copy-button" type="button" data-copy="excerpt-13">Copy code</button></div>
+        <pre tabindex="0" aria-label="Exact LowStockView class"><code id="excerpt-13"><span class="code-line" id="excerpt-13-L10" data-line="10">class LowStockView(ttk.Frame):</span>
+<span class="code-line" id="excerpt-13-L11" data-line="11">    def __init__(self, parent, *, db_path=DB_PATH):</span>
+<span class="code-line" id="excerpt-13-L12" data-line="12">        super().__init__(parent, padding=16)</span>
+<span class="code-line" id="excerpt-13-L13" data-line="13">        self.db_path = db_path</span>
+<span class="code-line" id="excerpt-13-L14" data-line="14">        self.branch_ids = {}</span>
+<span class="code-line" id="excerpt-13-L15" data-line="15">        ttk.Label(self, text=&quot;Branch&quot;).grid(row=0, column=0, sticky=&quot;w&quot;)</span>
+<span class="code-line" id="excerpt-13-L16" data-line="16">        self.branch_selector = ttk.Combobox(self, state=&quot;readonly&quot;, width=42)</span>
+<span class="code-line" id="excerpt-13-L17" data-line="17">        self.branch_selector.grid(row=1, column=0, sticky=&quot;ew&quot;, pady=(4, 12))</span>
+<span class="code-line" id="excerpt-13-L18" data-line="18">        self.branch_selector.bind(&quot;&lt;&lt;ComboboxSelected&gt;&gt;&quot;, self._load_report)</span>
+<span class="code-line" id="excerpt-13-L19" data-line="19">        ttk.Button(self, text=&quot;Refresh&quot;, command=self.refresh).grid(</span>
+<span class="code-line" id="excerpt-13-L20" data-line="20">            row=1, column=1, padx=(12, 0), sticky=&quot;e&quot;</span>
+<span class="code-line" id="excerpt-13-L21" data-line="21">        )</span>
+<span class="code-line" id="excerpt-13-L22" data-line="22"></span>
+<span class="code-line" id="excerpt-13-L23" data-line="23">        columns = (&quot;code&quot;, &quot;name&quot;, &quot;quantity&quot;, &quot;reorder_level&quot;)</span>
+<span class="code-line" id="excerpt-13-L24" data-line="24">        self.report = ttk.Treeview(self, columns=columns, show=&quot;headings&quot;, height=12)</span>
+<span class="code-line" id="excerpt-13-L25" data-line="25">        for column, title, width in zip(</span>
+<span class="code-line" id="excerpt-13-L26" data-line="26">            columns,</span>
+<span class="code-line" id="excerpt-13-L27" data-line="27">            (&quot;Medicine code&quot;, &quot;Name&quot;, &quot;On hand&quot;, &quot;Reorder level&quot;),</span>
+<span class="code-line" id="excerpt-13-L28" data-line="28">            (130, 300, 100, 110),</span>
+<span class="code-line" id="excerpt-13-L29" data-line="29">        ):</span>
+<span class="code-line" id="excerpt-13-L30" data-line="30">            self.report.heading(column, text=title)</span>
+<span class="code-line" id="excerpt-13-L31" data-line="31">            self.report.column(column, width=width, anchor=&quot;w&quot;)</span>
+<span class="code-line" id="excerpt-13-L32" data-line="32">        self.report.grid(row=2, column=0, columnspan=2, sticky=&quot;nsew&quot;)</span>
+<span class="code-line" id="excerpt-13-L33" data-line="33">        scrollbar = ttk.Scrollbar(self, orient=&quot;vertical&quot;, command=self.report.yview)</span>
+<span class="code-line" id="excerpt-13-L34" data-line="34">        scrollbar.grid(row=2, column=2, sticky=&quot;ns&quot;)</span>
+<span class="code-line" id="excerpt-13-L35" data-line="35">        self.report.configure(yscrollcommand=scrollbar.set)</span>
+<span class="code-line" id="excerpt-13-L36" data-line="36"></span>
+<span class="code-line" id="excerpt-13-L37" data-line="37">        self.status = tk.StringVar(master=self)</span>
+<span class="code-line" id="excerpt-13-L38" data-line="38">        ttk.Label(self, textvariable=self.status, wraplength=700).grid(</span>
+<span class="code-line" id="excerpt-13-L39" data-line="39">            row=3, column=0, columnspan=2, sticky=&quot;w&quot;, pady=(10, 0)</span>
+<span class="code-line" id="excerpt-13-L40" data-line="40">        )</span>
+<span class="code-line" id="excerpt-13-L41" data-line="41">        self.columnconfigure(0, weight=1)</span>
+<span class="code-line" id="excerpt-13-L42" data-line="42">        self.rowconfigure(2, weight=1)</span>
+<span class="code-line" id="excerpt-13-L43" data-line="43"></span>
+<span class="code-line" id="excerpt-13-L44" data-line="44">    def refresh(self):</span>
+<span class="code-line" id="excerpt-13-L45" data-line="45">        selected = self.branch_selector.get()</span>
+<span class="code-line" id="excerpt-13-L46" data-line="46">        try:</span>
+<span class="code-line" id="excerpt-13-L47" data-line="47">            branches = list_branches(db_path=self.db_path)</span>
+<span class="code-line" id="excerpt-13-L48" data-line="48">        except sqlite3.Error as error:</span>
+<span class="code-line" id="excerpt-13-L49" data-line="49">            self.branch_ids.clear()</span>
+<span class="code-line" id="excerpt-13-L50" data-line="50">            self.branch_selector.configure(values=())</span>
+<span class="code-line" id="excerpt-13-L51" data-line="51">            self.branch_selector.set(&quot;&quot;)</span>
+<span class="code-line" id="excerpt-13-L52" data-line="52">            self._clear_report()</span>
+<span class="code-line" id="excerpt-13-L53" data-line="53">            self.status.set(f&quot;Could not load branches. {error}&quot;)</span>
+<span class="code-line" id="excerpt-13-L54" data-line="54">            return</span>
+<span class="code-line" id="excerpt-13-L55" data-line="55">        self.branch_ids = {f&quot;{item.name} (#{item.id})&quot;: item.id for item in branches}</span>
+<span class="code-line" id="excerpt-13-L56" data-line="56">        self.branch_selector.configure(values=tuple(self.branch_ids))</span>
+<span class="code-line" id="excerpt-13-L57" data-line="57">        self.branch_selector.set(</span>
+<span class="code-line" id="excerpt-13-L58" data-line="58">            selected if selected in self.branch_ids else next(iter(self.branch_ids), &quot;&quot;)</span>
+<span class="code-line" id="excerpt-13-L59" data-line="59">        )</span>
+<span class="code-line" id="excerpt-13-L60" data-line="60">        self._load_report()</span>
+<span class="code-line" id="excerpt-13-L61" data-line="61"></span>
+<span class="code-line" id="excerpt-13-L62" data-line="62">    def _clear_report(self):</span>
+<span class="code-line" id="excerpt-13-L63" data-line="63">        for item in self.report.get_children():</span>
+<span class="code-line" id="excerpt-13-L64" data-line="64">            self.report.delete(item)</span>
+<span class="code-line" id="excerpt-13-L65" data-line="65"></span>
+<span class="code-line" id="excerpt-13-L66" data-line="66">    def _load_report(self, _event=None):</span>
+<span class="code-line" id="excerpt-13-L67" data-line="67">        self._clear_report()</span>
+<span class="code-line" id="excerpt-13-L68" data-line="68">        branch_id = self.branch_ids.get(self.branch_selector.get())</span>
+<span class="code-line" id="excerpt-13-L69" data-line="69">        if branch_id is None:</span>
+<span class="code-line" id="excerpt-13-L70" data-line="70">            self.status.set(&quot;Create a branch to view its low-stock report.&quot;)</span>
+<span class="code-line" id="excerpt-13-L71" data-line="71">            return</span>
+<span class="code-line" id="excerpt-13-L72" data-line="72">        try:</span>
+<span class="code-line" id="excerpt-13-L73" data-line="73">            items = list_low_stock(branch_id, db_path=self.db_path)</span>
+<span class="code-line" id="excerpt-13-L74" data-line="74">        except (PharmacyError, sqlite3.Error) as error:</span>
+<span class="code-line" id="excerpt-13-L75" data-line="75">            self.status.set(f&quot;Could not load the report. {error}&quot;)</span>
+<span class="code-line" id="excerpt-13-L76" data-line="76">            return</span>
+<span class="code-line" id="excerpt-13-L77" data-line="77">        for item in items:</span>
+<span class="code-line" id="excerpt-13-L78" data-line="78">            self.report.insert(</span>
+<span class="code-line" id="excerpt-13-L79" data-line="79">                &quot;&quot;, &quot;end&quot;,</span>
+<span class="code-line" id="excerpt-13-L80" data-line="80">                values=(item.medicine_code, item.name, item.quantity, item.reorder_level),</span>
+<span class="code-line" id="excerpt-13-L81" data-line="81">            )</span>
+<span class="code-line" id="excerpt-13-L82" data-line="82">        self.status.set(f&quot;{len(items)} tracked item(s) at or below reorder level.&quot;)</span></code></pre>
+      </div>
+    </details>
+</section><section class="guide-section" id="database" tabindex="-1" data-searchable data-keywords="SQLite database pharmacy.db persistence restart schema migration seed setup tests Python3.11"><h2>Persistence and database setup</h2>
+<p><code>DB_PATH</code> points to <code>pharmacy.db</code> beside <code>db.py</code>. Saving records to this SQLite file lets later connections and application restarts reload them.</p>
+<p><code>initialize_database()</code> reads the canonical <code>schema.sql</code> file, creates missing tables, and upgrades older prescription schemas. Migration preserves prescription IDs and lines, assigns fictional legacy patient IDs to older records that need them, and converts blank optional prescribers to NULL. The initializer checks foreign keys before committing.</p>
+<p>Connections use parameterized SQL for values and enable foreign-key checking. The temporary foreign-key change used during table migration is scoped to the initialization connection.</p>
+<h3>Commands to run from the merged group project folder</h3>
+<pre class="small-code"><code>python db.py --seed
+python gui.py
+python -m unittest discover -s tests -v</code></pre>
+<p>The seed command inserts missing fictional demo medicines, branches, the simulated prescriber <code>DR001</code>, and stock rows. Repeated setup supports existing data. The tests use temporary SQLite databases.</p>
+<p>The integrated group build passed 48 automated tests, including the medicine hierarchy, database constraints, stock receipt, prescriptions, rollback, low stock, and legacy migration.</p>
+<p>The application requires Python 3.11 or later with tkinter. Its modules use the Python standard library.</p>
+</section><section class="guide-section" id="rehearsal" tabindex="-1" data-searchable data-keywords="demo oral viva defence defense presentation AI assistance scope inheritance enum dataclass"><h2>Demo and oral-defence practice</h2>
+<p>A useful Member 4 demo follows one form action through its callback, service call, result message, and refreshed view.</p>
+<ol class="steps"><li>In Create Prescription, enter a fictional patient ID, choose Cedar Campus, and use simulated prescriber DR001.</li><li>Add MED001 quantity 2 and MED002 quantity 1. Point to the draft list and explain how the Python tuples represent the lines.</li><li>Save the prescription. Note the ID, show its Pending table row, and trace <code>handle_save_prescription()</code>.</li><li>Select the row and dispense it when the branch has sufficient stock. Explain how the GUI delegates the transaction to the service.</li><li>Try the same row again and explain the status error. For Low Stock, demonstrate a tracked item at, below, and above its reorder level.</li></ol>
+<p>Demo IDs and quantities here are examples. Receipts and successful dispensing update the selected database's stock.</p>
+<h3>Questions to practise in your own words</h3><details class="question"><summary>What happens when I click Register?</summary><p>Tkinter runs handle_register. The callback reads and validates the form, calls register_medicine, and displays either the returned medicine code or an error.</p></details><details class="question"><summary>Why does .get() need conversion?</summary><p>Entry and combobox values are text. The callback converts whole-number quantities with int and checks a price with Decimal before passing values to the service.</p></details><details class="question"><summary>Why use a dictionary for branches?</summary><p>Displayed branch names map to actual database IDs. The mapping stays correct when alphabetical order differs from ID order.</p></details><details class="question"><summary>When do prescription lines reduce stock?</summary><p>Saving records a Pending prescription. The dispensing service reduces stock and changes the status together when its transaction succeeds.</p></details><details class="question"><summary>Who rolls back a failed dispense?</summary><p>The dispensing service and SQLite connection context own rollback. The GUI catches the resulting error, displays it, and refreshes the table.</p></details><details class="question"><summary>Where is inheritance in the interface and domain?</summary><p>LowStockView inherits ttk.Frame and overrides its constructor to create a reusable component. In the integrated medicine model, OrdinaryMedicine and ControlledMedicine inherit the abstract Medicine class. The dispensing service calls their authorization policy polymorphically.</p></details><details class="question"><summary>How does the report refresh?</summary><p>Notebook tab events, the low-stock branch selection, and the Refresh button trigger updates. add=&#x27;+&#x27; keeps multiple notebook handlers active.</p></details><details class="question"><summary>How do I explain AI assistance?</summary><p>Describe the interface integration you completed and the assistance recorded in the task log, including examples, debugging, supporting corrections, tests, Git, and documentation.</p></details>
+<h3>Implementation scope</h3><p>The main interface uses module-level callbacks and global widget references. LowStockView is a Frame subclass. The integrated medicine model uses an abstract base, ordinary and controlled subclasses, validated frozen records, and an overridden authorization policy. Explain your Tkinter integration and credit the shared group modules and assistance recorded in the task log.</p>
+</section><section class="guide-section" id="source" tabindex="-1" data-searchable data-keywords="full source complete code source snapshot gui.py low_stock_view.py"><h2>Complete source snapshot</h2>
+<p>These embedded files preserve the source text and line numbering used in this guide. The copy buttons copy Python text, including its indentation.</p>
+<details class="code-details full-source" data-print="skip">
+      <summary>Open complete gui.py</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>gui.py <span class="line-range">Lines 1–378</span></span><button class="copy-button" type="button" data-copy="gui-source">Copy code</button></div>
+        <pre tabindex="0" aria-label="Open complete gui.py"><code id="gui-source"><span class="code-line" id="gui-source-L1" data-line="1">import tkinter as tk</span>
+<span class="code-line" id="gui-source-L2" data-line="2">import sqlite3</span>
+<span class="code-line" id="gui-source-L3" data-line="3">draft_lines =[]</span>
+<span class="code-line" id="gui-source-L4" data-line="4">from prescriptions import create_prescription, list_prescriptions, dispense_prescription</span>
+<span class="code-line" id="gui-source-L5" data-line="5">from stock import create_branch, list_branches, receive_stock</span>
+<span class="code-line" id="gui-source-L6" data-line="6">from db import initialize_database</span>
+<span class="code-line" id="gui-source-L7" data-line="7">from medicines import register_medicine, list_medicines</span>
+<span class="code-line" id="gui-source-L8" data-line="8">from tkinter import messagebox, ttk</span>
+<span class="code-line" id="gui-source-L9" data-line="9">from decimal import Decimal, InvalidOperation</span>
+<span class="code-line" id="gui-source-L10" data-line="10">from low_stock_view import LowStockView</span>
+<span class="code-line" id="gui-source-L11" data-line="11"></span>
+<span class="code-line" id="gui-source-L12" data-line="12"></span>
+<span class="code-line" id="gui-source-L13" data-line="13">def handle_register():</span>
+<span class="code-line" id="gui-source-L14" data-line="14">    code = medicine_code_entry.get().strip()</span>
+<span class="code-line" id="gui-source-L15" data-line="15">    name = medicine_name_entry.get().strip()</span>
+<span class="code-line" id="gui-source-L16" data-line="16">    price = unit_price_entry.get().strip()</span>
+<span class="code-line" id="gui-source-L17" data-line="17">    reorder = reorder_level_entry.get().strip()</span>
+<span class="code-line" id="gui-source-L18" data-line="18">    category = medicine_type.get()</span>
+<span class="code-line" id="gui-source-L19" data-line="19"></span>
+<span class="code-line" id="gui-source-L20" data-line="20">    if not code or not name:</span>
+<span class="code-line" id="gui-source-L21" data-line="21">        messagebox.showerror(&quot;Missing information&quot;, &quot;Enter the medicine code and name.&quot;)</span>
+<span class="code-line" id="gui-source-L22" data-line="22">        return</span>
+<span class="code-line" id="gui-source-L23" data-line="23"></span>
+<span class="code-line" id="gui-source-L24" data-line="24">    try:</span>
+<span class="code-line" id="gui-source-L25" data-line="25">        price_number = Decimal(price)</span>
+<span class="code-line" id="gui-source-L26" data-line="26">    except InvalidOperation:</span>
+<span class="code-line" id="gui-source-L27" data-line="27">        messagebox.showerror(&quot;Invalid price&quot;, &quot;Unit price must be a number.&quot;)</span>
+<span class="code-line" id="gui-source-L28" data-line="28">        return</span>
+<span class="code-line" id="gui-source-L29" data-line="29"></span>
+<span class="code-line" id="gui-source-L30" data-line="30">    if not price_number.is_finite() or price_number &lt;= 0:</span>
+<span class="code-line" id="gui-source-L31" data-line="31">        messagebox.showerror(&quot;Invalid price&quot;, &quot;Unit price must be greater than zero.&quot;)</span>
+<span class="code-line" id="gui-source-L32" data-line="32">        return</span>
+<span class="code-line" id="gui-source-L33" data-line="33"></span>
+<span class="code-line" id="gui-source-L34" data-line="34">    if not reorder.isdecimal():</span>
+<span class="code-line" id="gui-source-L35" data-line="35">        messagebox.showerror(</span>
+<span class="code-line" id="gui-source-L36" data-line="36">            &quot;Invalid reorder level&quot;,</span>
+<span class="code-line" id="gui-source-L37" data-line="37">            &quot;Reorder level must be a whole number of zero or more.&quot;</span>
+<span class="code-line" id="gui-source-L38" data-line="38">        )</span>
+<span class="code-line" id="gui-source-L39" data-line="39">        return</span>
+<span class="code-line" id="gui-source-L40" data-line="40"></span>
+<span class="code-line" id="gui-source-L41" data-line="41">    try:</span>
+<span class="code-line" id="gui-source-L42" data-line="42">        medicine = register_medicine(</span>
+<span class="code-line" id="gui-source-L43" data-line="43">            code=code,</span>
+<span class="code-line" id="gui-source-L44" data-line="44">            name=name,</span>
+<span class="code-line" id="gui-source-L45" data-line="45">            unit_price=price,</span>
+<span class="code-line" id="gui-source-L46" data-line="46">            reorder_level=int(reorder),</span>
+<span class="code-line" id="gui-source-L47" data-line="47">            medicine_type=category,</span>
+<span class="code-line" id="gui-source-L48" data-line="48">        )</span>
+<span class="code-line" id="gui-source-L49" data-line="49">    except ValueError as error:</span>
+<span class="code-line" id="gui-source-L50" data-line="50">        messagebox.showerror(&quot;Registration error&quot;, str(error))</span>
+<span class="code-line" id="gui-source-L51" data-line="51">        return</span>
+<span class="code-line" id="gui-source-L52" data-line="52">    except sqlite3.Error:</span>
+<span class="code-line" id="gui-source-L53" data-line="53">        messagebox.showerror(</span>
+<span class="code-line" id="gui-source-L54" data-line="54">            &quot;Database error&quot;,</span>
+<span class="code-line" id="gui-source-L55" data-line="55">            &quot;Could not save the medicine. Please try again.&quot;</span>
+<span class="code-line" id="gui-source-L56" data-line="56">        )</span>
+<span class="code-line" id="gui-source-L57" data-line="57">        return</span>
+<span class="code-line" id="gui-source-L58" data-line="58"></span>
+<span class="code-line" id="gui-source-L59" data-line="59">    messagebox.showinfo(</span>
+<span class="code-line" id="gui-source-L60" data-line="60">        &quot;Medicine saved&quot;,</span>
+<span class="code-line" id="gui-source-L61" data-line="61">        f&quot;Medicine {medicine.code} was saved successfully.&quot;</span>
+<span class="code-line" id="gui-source-L62" data-line="62">    )</span>
+<span class="code-line" id="gui-source-L63" data-line="63">def handle_create_branch():</span>
+<span class="code-line" id="gui-source-L64" data-line="64">    try:</span>
+<span class="code-line" id="gui-source-L65" data-line="65">        branch = create_branch(branch_name_entry.get())</span>
+<span class="code-line" id="gui-source-L66" data-line="66">    except ValueError as error:</span>
+<span class="code-line" id="gui-source-L67" data-line="67">        messagebox.showerror(&quot;Branch error&quot;, str(error))</span>
+<span class="code-line" id="gui-source-L68" data-line="68">        return</span>
+<span class="code-line" id="gui-source-L69" data-line="69">    except sqlite3.Error:</span>
+<span class="code-line" id="gui-source-L70" data-line="70">        messagebox.showerror(</span>
+<span class="code-line" id="gui-source-L71" data-line="71">            &quot;Database error&quot;,</span>
+<span class="code-line" id="gui-source-L72" data-line="72">            &quot;Could not save the branch. Please try again.&quot;</span>
+<span class="code-line" id="gui-source-L73" data-line="73">        )</span>
+<span class="code-line" id="gui-source-L74" data-line="74">        return</span>
+<span class="code-line" id="gui-source-L75" data-line="75"></span>
+<span class="code-line" id="gui-source-L76" data-line="76"></span>
+<span class="code-line" id="gui-source-L77" data-line="77">    messagebox.showinfo(</span>
+<span class="code-line" id="gui-source-L78" data-line="78">        &quot;Branch saved&quot;,</span>
+<span class="code-line" id="gui-source-L79" data-line="79">        f&quot;Branch {branch.name} was saved successfully.&quot;</span>
+<span class="code-line" id="gui-source-L80" data-line="80">    )</span>
+<span class="code-line" id="gui-source-L81" data-line="81">def refresh_stock_choices(event=None):</span>
+<span class="code-line" id="gui-source-L82" data-line="82">    try:</span>
+<span class="code-line" id="gui-source-L83" data-line="83">        branches = list_branches()</span>
+<span class="code-line" id="gui-source-L84" data-line="84">        medicines = list_medicines()</span>
+<span class="code-line" id="gui-source-L85" data-line="85">    except sqlite3.Error:</span>
+<span class="code-line" id="gui-source-L86" data-line="86">        messagebox.showerror(</span>
+<span class="code-line" id="gui-source-L87" data-line="87">           &quot;Database error&quot;,</span>
+<span class="code-line" id="gui-source-L88" data-line="88">           &quot;Could not load branches and medicines.&quot;</span>
+<span class="code-line" id="gui-source-L89" data-line="89">        )</span>
+<span class="code-line" id="gui-source-L90" data-line="90">        return</span>
+<span class="code-line" id="gui-source-L91" data-line="91">    stock_branch_combo[&quot;values&quot;] = [branch.name for branch in branches]</span>
+<span class="code-line" id="gui-source-L92" data-line="92">    stock_medicine_combo[&quot;values&quot;] = [medicine.code for medicine in medicines]</span>
+<span class="code-line" id="gui-source-L93" data-line="93">    prescription_branch_combo[&quot;values&quot;] = [branch.name for branch in branches]</span>
+<span class="code-line" id="gui-source-L94" data-line="94">    prescription_medicine_combo[&quot;values&quot;] = [medicine.code for medicine in medicines]</span>
+<span class="code-line" id="gui-source-L95" data-line="95">def handle_receive_stock():</span>
+<span class="code-line" id="gui-source-L96" data-line="96">    branch_name = stock_branch_combo.get()</span>
+<span class="code-line" id="gui-source-L97" data-line="97">    medicine_code = stock_medicine_combo.get()</span>
+<span class="code-line" id="gui-source-L98" data-line="98">    quantity_text = stock_quantity_entry.get().strip()</span>
+<span class="code-line" id="gui-source-L99" data-line="99"></span>
+<span class="code-line" id="gui-source-L100" data-line="100">    if not branch_name or not medicine_code:</span>
+<span class="code-line" id="gui-source-L101" data-line="101">        messagebox.showerror(&quot;Stock error&quot;, &quot;Select a branch and medicine.&quot;)</span>
+<span class="code-line" id="gui-source-L102" data-line="102">        return</span>
+<span class="code-line" id="gui-source-L103" data-line="103"></span>
+<span class="code-line" id="gui-source-L104" data-line="104">    try:</span>
+<span class="code-line" id="gui-source-L105" data-line="105">        quantity = int(quantity_text)</span>
+<span class="code-line" id="gui-source-L106" data-line="106">    except ValueError:</span>
+<span class="code-line" id="gui-source-L107" data-line="107">        messagebox.showerror(</span>
+<span class="code-line" id="gui-source-L108" data-line="108">            &quot;Stock error&quot;,</span>
+<span class="code-line" id="gui-source-L109" data-line="109">            &quot;Quantity must be a positive whole number.&quot;</span>
+<span class="code-line" id="gui-source-L110" data-line="110">        )</span>
+<span class="code-line" id="gui-source-L111" data-line="111">        return</span>
+<span class="code-line" id="gui-source-L112" data-line="112"></span>
+<span class="code-line" id="gui-source-L113" data-line="113">    try:</span>
+<span class="code-line" id="gui-source-L114" data-line="114">        branch_ids = {</span>
+<span class="code-line" id="gui-source-L115" data-line="115">            branch.name: branch.id for branch in list_branches()</span>
+<span class="code-line" id="gui-source-L116" data-line="116">        }</span>
+<span class="code-line" id="gui-source-L117" data-line="117"></span>
+<span class="code-line" id="gui-source-L118" data-line="118">        if branch_name not in branch_ids:</span>
+<span class="code-line" id="gui-source-L119" data-line="119">            messagebox.showerror(&quot;Stock error&quot;, &quot;Select an existing branch.&quot;)</span>
+<span class="code-line" id="gui-source-L120" data-line="120">            return</span>
+<span class="code-line" id="gui-source-L121" data-line="121"></span>
+<span class="code-line" id="gui-source-L122" data-line="122">        total = receive_stock(</span>
+<span class="code-line" id="gui-source-L123" data-line="123">            branch_ids[branch_name],</span>
+<span class="code-line" id="gui-source-L124" data-line="124">            medicine_code,</span>
+<span class="code-line" id="gui-source-L125" data-line="125">            quantity</span>
+<span class="code-line" id="gui-source-L126" data-line="126">        )</span>
+<span class="code-line" id="gui-source-L127" data-line="127">    except ValueError as error:</span>
+<span class="code-line" id="gui-source-L128" data-line="128">        messagebox.showerror(&quot;Stock error&quot;, str(error))</span>
+<span class="code-line" id="gui-source-L129" data-line="129">        return</span>
+<span class="code-line" id="gui-source-L130" data-line="130">    except sqlite3.Error:</span>
+<span class="code-line" id="gui-source-L131" data-line="131">        messagebox.showerror(&quot;Database error&quot;, &quot;Could not receive stock.&quot;)</span>
+<span class="code-line" id="gui-source-L132" data-line="132">        return</span>
+<span class="code-line" id="gui-source-L133" data-line="133"></span>
+<span class="code-line" id="gui-source-L134" data-line="134">    messagebox.showinfo(</span>
+<span class="code-line" id="gui-source-L135" data-line="135">        &quot;Stock received&quot;,</span>
+<span class="code-line" id="gui-source-L136" data-line="136">        f&quot;{medicine_code} at {branch_name}\nNew quantity: {total}&quot;</span>
+<span class="code-line" id="gui-source-L137" data-line="137">    )</span>
+<span class="code-line" id="gui-source-L138" data-line="138">def handle_add_line():</span>
+<span class="code-line" id="gui-source-L139" data-line="139">    medicine_code = prescription_medicine_combo.get()</span>
+<span class="code-line" id="gui-source-L140" data-line="140"></span>
+<span class="code-line" id="gui-source-L141" data-line="141">    if not medicine_code:</span>
+<span class="code-line" id="gui-source-L142" data-line="142">        messagebox.showerror(&quot;Prescription error&quot;, &quot;Select a medicine.&quot;)</span>
+<span class="code-line" id="gui-source-L143" data-line="143">        return</span>
+<span class="code-line" id="gui-source-L144" data-line="144"></span>
+<span class="code-line" id="gui-source-L145" data-line="145">    try:</span>
+<span class="code-line" id="gui-source-L146" data-line="146">        quantity = int(prescription_quantity_entry.get())</span>
+<span class="code-line" id="gui-source-L147" data-line="147">    except ValueError:</span>
+<span class="code-line" id="gui-source-L148" data-line="148">        messagebox.showerror(&quot;Prescription error&quot;, &quot;Enter a whole-number quantity.&quot;)</span>
+<span class="code-line" id="gui-source-L149" data-line="149">        return</span>
+<span class="code-line" id="gui-source-L150" data-line="150"></span>
+<span class="code-line" id="gui-source-L151" data-line="151">    if quantity &lt;= 0:</span>
+<span class="code-line" id="gui-source-L152" data-line="152">        messagebox.showerror(&quot;Prescription error&quot;, &quot;Quantity must be greater than zero.&quot;)</span>
+<span class="code-line" id="gui-source-L153" data-line="153">        return</span>
+<span class="code-line" id="gui-source-L154" data-line="154"></span>
+<span class="code-line" id="gui-source-L155" data-line="155">    draft_lines.append((medicine_code, quantity))</span>
+<span class="code-line" id="gui-source-L156" data-line="156">    prescription_lines_list.insert(tk.END, f&quot;{medicine_code} - {quantity}&quot;)</span>
+<span class="code-line" id="gui-source-L157" data-line="157">    prescription_quantity_entry.delete(0, tk.END)</span>
+<span class="code-line" id="gui-source-L158" data-line="158">def handle_save_prescription():</span>
+<span class="code-line" id="gui-source-L159" data-line="159">    patient_id = prescription_patient_entry.get().strip()</span>
+<span class="code-line" id="gui-source-L160" data-line="160">    branch_name = prescription_branch_combo.get()</span>
+<span class="code-line" id="gui-source-L161" data-line="161">    prescriber_code = prescription_prescriber_entry.get().strip()</span>
+<span class="code-line" id="gui-source-L162" data-line="162"></span>
+<span class="code-line" id="gui-source-L163" data-line="163">    if not patient_id or not branch_name or not draft_lines:</span>
+<span class="code-line" id="gui-source-L164" data-line="164">        messagebox.showerror(</span>
+<span class="code-line" id="gui-source-L165" data-line="165">            &quot;Prescription error&quot;,</span>
+<span class="code-line" id="gui-source-L166" data-line="166">            &quot;Enter a fictional patient ID, select a branch, and add medicine lines.&quot;</span>
+<span class="code-line" id="gui-source-L167" data-line="167">        )</span>
+<span class="code-line" id="gui-source-L168" data-line="168">        return</span>
+<span class="code-line" id="gui-source-L169" data-line="169"></span>
+<span class="code-line" id="gui-source-L170" data-line="170">    try:</span>
+<span class="code-line" id="gui-source-L171" data-line="171">        branch_ids = {</span>
+<span class="code-line" id="gui-source-L172" data-line="172">            branch.name: branch.id for branch in list_branches()</span>
+<span class="code-line" id="gui-source-L173" data-line="173">        }</span>
+<span class="code-line" id="gui-source-L174" data-line="174"></span>
+<span class="code-line" id="gui-source-L175" data-line="175">        if branch_name not in branch_ids:</span>
+<span class="code-line" id="gui-source-L176" data-line="176">            messagebox.showerror(&quot;Prescription error&quot;, &quot;Select an existing branch.&quot;)</span>
+<span class="code-line" id="gui-source-L177" data-line="177">            return</span>
+<span class="code-line" id="gui-source-L178" data-line="178"></span>
+<span class="code-line" id="gui-source-L179" data-line="179">        prescription_id = create_prescription(</span>
+<span class="code-line" id="gui-source-L180" data-line="180">            branch_ids[branch_name],</span>
+<span class="code-line" id="gui-source-L181" data-line="181">            prescriber_code,</span>
+<span class="code-line" id="gui-source-L182" data-line="182">            list(draft_lines),</span>
+<span class="code-line" id="gui-source-L183" data-line="183">            patient_id=patient_id</span>
+<span class="code-line" id="gui-source-L184" data-line="184">        )</span>
+<span class="code-line" id="gui-source-L185" data-line="185">    except ValueError as error:</span>
+<span class="code-line" id="gui-source-L186" data-line="186">        messagebox.showerror(&quot;Prescription error&quot;, str(error))</span>
+<span class="code-line" id="gui-source-L187" data-line="187">        return</span>
+<span class="code-line" id="gui-source-L188" data-line="188">    except sqlite3.Error:</span>
+<span class="code-line" id="gui-source-L189" data-line="189">        messagebox.showerror(&quot;Database error&quot;, &quot;Could not save the prescription.&quot;)</span>
+<span class="code-line" id="gui-source-L190" data-line="190">        return</span>
+<span class="code-line" id="gui-source-L191" data-line="191"></span>
+<span class="code-line" id="gui-source-L192" data-line="192">    draft_lines.clear()</span>
+<span class="code-line" id="gui-source-L193" data-line="193">    prescription_lines_list.delete(0, tk.END)</span>
+<span class="code-line" id="gui-source-L194" data-line="194">    messagebox.showinfo(</span>
+<span class="code-line" id="gui-source-L195" data-line="195">        &quot;Prescription saved&quot;,</span>
+<span class="code-line" id="gui-source-L196" data-line="196">        f&quot;Prescription {prescription_id} saved as Pending.&quot;</span>
+<span class="code-line" id="gui-source-L197" data-line="197">    )</span>
+<span class="code-line" id="gui-source-L198" data-line="198">def refresh_prescriptions(event=None):</span>
+<span class="code-line" id="gui-source-L199" data-line="199">    try:</span>
+<span class="code-line" id="gui-source-L200" data-line="200">        records = list_prescriptions()</span>
+<span class="code-line" id="gui-source-L201" data-line="201">        branch_names = {</span>
+<span class="code-line" id="gui-source-L202" data-line="202">            branch.id: branch.name for branch in list_branches()</span>
+<span class="code-line" id="gui-source-L203" data-line="203">        }</span>
+<span class="code-line" id="gui-source-L204" data-line="204">    except sqlite3.Error:</span>
+<span class="code-line" id="gui-source-L205" data-line="205">        messagebox.showerror(&quot;Database error&quot;, &quot;Could not load prescriptions.&quot;)</span>
+<span class="code-line" id="gui-source-L206" data-line="206">        return</span>
+<span class="code-line" id="gui-source-L207" data-line="207"></span>
+<span class="code-line" id="gui-source-L208" data-line="208">    dispense_tree.delete(*dispense_tree.get_children())</span>
+<span class="code-line" id="gui-source-L209" data-line="209"></span>
+<span class="code-line" id="gui-source-L210" data-line="210">    for record in records:</span>
+<span class="code-line" id="gui-source-L211" data-line="211">        dispense_tree.insert(</span>
+<span class="code-line" id="gui-source-L212" data-line="212">            &quot;&quot;,</span>
+<span class="code-line" id="gui-source-L213" data-line="213">            tk.END,</span>
+<span class="code-line" id="gui-source-L214" data-line="214">            iid=str(record.id),</span>
+<span class="code-line" id="gui-source-L215" data-line="215">            values=(</span>
+<span class="code-line" id="gui-source-L216" data-line="216">                record.id,</span>
+<span class="code-line" id="gui-source-L217" data-line="217">                record.patient_id,</span>
+<span class="code-line" id="gui-source-L218" data-line="218">                branch_names.get(record.branch_id, record.branch_id),</span>
+<span class="code-line" id="gui-source-L219" data-line="219">                record.status</span>
+<span class="code-line" id="gui-source-L220" data-line="220">            )</span>
+<span class="code-line" id="gui-source-L221" data-line="221">        )</span>
+<span class="code-line" id="gui-source-L222" data-line="222">def handle_dispense():</span>
+<span class="code-line" id="gui-source-L223" data-line="223">    selected = dispense_tree.selection()</span>
+<span class="code-line" id="gui-source-L224" data-line="224"></span>
+<span class="code-line" id="gui-source-L225" data-line="225">    if not selected:</span>
+<span class="code-line" id="gui-source-L226" data-line="226">        messagebox.showerror(&quot;Dispense error&quot;, &quot;Select a prescription first.&quot;)</span>
+<span class="code-line" id="gui-source-L227" data-line="227">        return</span>
+<span class="code-line" id="gui-source-L228" data-line="228"></span>
+<span class="code-line" id="gui-source-L229" data-line="229">    prescription_id = int(selected[0])</span>
+<span class="code-line" id="gui-source-L230" data-line="230"></span>
+<span class="code-line" id="gui-source-L231" data-line="231">    try:</span>
+<span class="code-line" id="gui-source-L232" data-line="232">        dispense_prescription(prescription_id)</span>
+<span class="code-line" id="gui-source-L233" data-line="233">    except ValueError as error:</span>
+<span class="code-line" id="gui-source-L234" data-line="234">        messagebox.showerror(&quot;Dispense error&quot;, str(error))</span>
+<span class="code-line" id="gui-source-L235" data-line="235">    except sqlite3.Error:</span>
+<span class="code-line" id="gui-source-L236" data-line="236">        messagebox.showerror(&quot;Database error&quot;, &quot;Could not dispense the prescription.&quot;)</span>
+<span class="code-line" id="gui-source-L237" data-line="237">    else:</span>
+<span class="code-line" id="gui-source-L238" data-line="238">        messagebox.showinfo(</span>
+<span class="code-line" id="gui-source-L239" data-line="239">            &quot;Dispensed&quot;,</span>
+<span class="code-line" id="gui-source-L240" data-line="240">            f&quot;Prescription {prescription_id} was dispensed successfully.&quot;</span>
+<span class="code-line" id="gui-source-L241" data-line="241">        )</span>
+<span class="code-line" id="gui-source-L242" data-line="242"></span>
+<span class="code-line" id="gui-source-L243" data-line="243">    refresh_prescriptions()</span>
+<span class="code-line" id="gui-source-L244" data-line="244">initialize_database()</span>
+<span class="code-line" id="gui-source-L245" data-line="245">window = tk.Tk()</span>
+<span class="code-line" id="gui-source-L246" data-line="246">window.title(&quot;Campus Pharmacy&quot;)</span>
+<span class="code-line" id="gui-source-L247" data-line="247">window.geometry(&quot;900x650&quot;)</span>
+<span class="code-line" id="gui-source-L248" data-line="248">notebook = ttk.Notebook(window)</span>
+<span class="code-line" id="gui-source-L249" data-line="249">notebook.pack(fill=&quot;both&quot;, expand=True, padx=12, pady=12)</span>
+<span class="code-line" id="gui-source-L250" data-line="250"></span>
+<span class="code-line" id="gui-source-L251" data-line="251">medicine_tab = ttk.Frame(notebook)</span>
+<span class="code-line" id="gui-source-L252" data-line="252">branch_tab = ttk.Frame(notebook)</span>
+<span class="code-line" id="gui-source-L253" data-line="253">stock_tab = ttk.Frame(notebook)</span>
+<span class="code-line" id="gui-source-L254" data-line="254">prescription_tab = ttk.Frame(notebook)</span>
+<span class="code-line" id="gui-source-L255" data-line="255">dispense_tab = ttk.Frame(notebook)</span>
+<span class="code-line" id="gui-source-L256" data-line="256">low_stock_tab = LowStockView(notebook)</span>
+<span class="code-line" id="gui-source-L257" data-line="257"></span>
+<span class="code-line" id="gui-source-L258" data-line="258">notebook.add(medicine_tab, text=&quot;Register Medicine&quot;)</span>
+<span class="code-line" id="gui-source-L259" data-line="259">notebook.add(branch_tab, text=&quot;Branches&quot;)</span>
+<span class="code-line" id="gui-source-L260" data-line="260">notebook.add(stock_tab, text=&quot;Receive Stock&quot;)</span>
+<span class="code-line" id="gui-source-L261" data-line="261">notebook.add(prescription_tab, text=&quot;Create Prescription&quot;)</span>
+<span class="code-line" id="gui-source-L262" data-line="262">notebook.add(dispense_tab, text=&quot;Dispense&quot;)</span>
+<span class="code-line" id="gui-source-L263" data-line="263">notebook.add(low_stock_tab, text=&quot;Low Stock&quot;)</span>
+<span class="code-line" id="gui-source-L264" data-line="264"></span>
+<span class="code-line" id="gui-source-L265" data-line="265">tk.Label(medicine_tab, text=&quot;Register Medicine&quot;).pack(pady=12)</span>
+<span class="code-line" id="gui-source-L266" data-line="266">tk.Label(medicine_tab, text=&quot;Medicine code&quot;).pack()</span>
+<span class="code-line" id="gui-source-L267" data-line="267">medicine_code_entry = tk.Entry(medicine_tab, width=30)</span>
+<span class="code-line" id="gui-source-L268" data-line="268">medicine_code_entry.pack(pady=(0, 12))</span>
+<span class="code-line" id="gui-source-L269" data-line="269">tk.Label(medicine_tab, text=&quot;Name&quot;).pack()</span>
+<span class="code-line" id="gui-source-L270" data-line="270">medicine_name_entry = tk.Entry(medicine_tab, width=30)</span>
+<span class="code-line" id="gui-source-L271" data-line="271">medicine_name_entry.pack(pady=(0, 12))</span>
+<span class="code-line" id="gui-source-L272" data-line="272">tk.Label(medicine_tab, text=&quot;Unit price&quot;).pack()</span>
+<span class="code-line" id="gui-source-L273" data-line="273">unit_price_entry = tk.Entry(medicine_tab, width=30)</span>
+<span class="code-line" id="gui-source-L274" data-line="274">unit_price_entry.pack(pady=(0, 12))</span>
+<span class="code-line" id="gui-source-L275" data-line="275"></span>
+<span class="code-line" id="gui-source-L276" data-line="276">tk.Label(medicine_tab, text=&quot;Reorder level&quot;).pack()</span>
+<span class="code-line" id="gui-source-L277" data-line="277">reorder_level_entry = tk.Entry(medicine_tab, width=30)</span>
+<span class="code-line" id="gui-source-L278" data-line="278">reorder_level_entry.pack(pady=(0, 12))</span>
+<span class="code-line" id="gui-source-L279" data-line="279">tk.Label(medicine_tab, text=&quot;Medicine type&quot;).pack()</span>
+<span class="code-line" id="gui-source-L280" data-line="280">medicine_type = tk.StringVar(value=&quot;Ordinary&quot;)</span>
+<span class="code-line" id="gui-source-L281" data-line="281">tk.OptionMenu(medicine_tab, medicine_type, &quot;Ordinary&quot;, &quot;Controlled&quot;).pack(pady=(0, 12))</span>
+<span class="code-line" id="gui-source-L282" data-line="282"></span>
+<span class="code-line" id="gui-source-L283" data-line="283">tk.Button(medicine_tab, text=&quot;Register&quot;, command=handle_register).pack()</span>
+<span class="code-line" id="gui-source-L284" data-line="284">tk.Label(branch_tab, text= &quot;Branch name&quot;).pack(pady=(20,4))</span>
+<span class="code-line" id="gui-source-L285" data-line="285"></span>
+<span class="code-line" id="gui-source-L286" data-line="286">branch_name_entry = tk.Entry(branch_tab, width=30)</span>
+<span class="code-line" id="gui-source-L287" data-line="287">branch_name_entry.pack(pady=(0,12))</span>
+<span class="code-line" id="gui-source-L288" data-line="288"></span>
+<span class="code-line" id="gui-source-L289" data-line="289">tk.Button(</span>
+<span class="code-line" id="gui-source-L290" data-line="290">    branch_tab,</span>
+<span class="code-line" id="gui-source-L291" data-line="291">    text=&quot;Create Branch&quot;,</span>
+<span class="code-line" id="gui-source-L292" data-line="292">    command=handle_create_branch</span>
+<span class="code-line" id="gui-source-L293" data-line="293">).pack()</span>
+<span class="code-line" id="gui-source-L294" data-line="294">tk.Label(stock_tab, text=&quot;Branch&quot;).pack(pady=(20, 4))</span>
+<span class="code-line" id="gui-source-L295" data-line="295">stock_branch_combo = ttk.Combobox(stock_tab, state=&quot;readonly&quot;, width=30)</span>
+<span class="code-line" id="gui-source-L296" data-line="296">stock_branch_combo.pack(pady=(0, 12))</span>
+<span class="code-line" id="gui-source-L297" data-line="297"></span>
+<span class="code-line" id="gui-source-L298" data-line="298">tk.Label(stock_tab, text=&quot;Medicine code&quot;).pack()</span>
+<span class="code-line" id="gui-source-L299" data-line="299">stock_medicine_combo = ttk.Combobox(stock_tab, state=&quot;readonly&quot;, width=30)</span>
+<span class="code-line" id="gui-source-L300" data-line="300">stock_medicine_combo.pack(pady=(0, 12))</span>
+<span class="code-line" id="gui-source-L301" data-line="301"></span>
+<span class="code-line" id="gui-source-L302" data-line="302">tk.Label(stock_tab, text=&quot;Quantity received&quot;).pack()</span>
+<span class="code-line" id="gui-source-L303" data-line="303">stock_quantity_entry = tk.Entry(stock_tab, width=30)</span>
+<span class="code-line" id="gui-source-L304" data-line="304">stock_quantity_entry.pack(pady=(0, 12))</span>
+<span class="code-line" id="gui-source-L305" data-line="305">tk.Button(</span>
+<span class="code-line" id="gui-source-L306" data-line="306">    stock_tab,</span>
+<span class="code-line" id="gui-source-L307" data-line="307">    text=&quot;Receive Stock&quot;,</span>
+<span class="code-line" id="gui-source-L308" data-line="308">    command=handle_receive_stock</span>
+<span class="code-line" id="gui-source-L309" data-line="309">).pack()</span>
+<span class="code-line" id="gui-source-L310" data-line="310">tk.Label(prescription_tab, text=&quot;Fictional patient ID&quot;).pack(pady=(16, 4))</span>
+<span class="code-line" id="gui-source-L311" data-line="311">prescription_patient_entry = tk.Entry(prescription_tab, width=30)</span>
+<span class="code-line" id="gui-source-L312" data-line="312">prescription_patient_entry.pack(pady=(0, 8))</span>
+<span class="code-line" id="gui-source-L313" data-line="313"></span>
+<span class="code-line" id="gui-source-L314" data-line="314">tk.Label(prescription_tab, text=&quot;Branch&quot;).pack()</span>
+<span class="code-line" id="gui-source-L315" data-line="315">prescription_branch_combo = ttk.Combobox(</span>
+<span class="code-line" id="gui-source-L316" data-line="316">    prescription_tab, state=&quot;readonly&quot;, width=30</span>
+<span class="code-line" id="gui-source-L317" data-line="317">)</span>
+<span class="code-line" id="gui-source-L318" data-line="318">prescription_branch_combo.pack(pady=(0, 8))</span>
+<span class="code-line" id="gui-source-L319" data-line="319"></span>
+<span class="code-line" id="gui-source-L320" data-line="320">tk.Label(prescription_tab, text=&quot;Prescriber code&quot;).pack()</span>
+<span class="code-line" id="gui-source-L321" data-line="321">prescription_prescriber_entry = tk.Entry(prescription_tab, width=30)</span>
+<span class="code-line" id="gui-source-L322" data-line="322">prescription_prescriber_entry.pack(pady=(0, 8))</span>
+<span class="code-line" id="gui-source-L323" data-line="323"></span>
+<span class="code-line" id="gui-source-L324" data-line="324">tk.Label(prescription_tab, text=&quot;Medicine code&quot;).pack()</span>
+<span class="code-line" id="gui-source-L325" data-line="325">prescription_medicine_combo = ttk.Combobox(</span>
+<span class="code-line" id="gui-source-L326" data-line="326">    prescription_tab, state=&quot;readonly&quot;, width=30</span>
+<span class="code-line" id="gui-source-L327" data-line="327">)</span>
+<span class="code-line" id="gui-source-L328" data-line="328">prescription_medicine_combo.pack(pady=(0, 8))</span>
+<span class="code-line" id="gui-source-L329" data-line="329"></span>
+<span class="code-line" id="gui-source-L330" data-line="330">tk.Label(prescription_tab, text=&quot;Quantity&quot;).pack()</span>
+<span class="code-line" id="gui-source-L331" data-line="331">prescription_quantity_entry = tk.Entry(prescription_tab, width=30)</span>
+<span class="code-line" id="gui-source-L332" data-line="332">prescription_quantity_entry.pack(pady=(0, 8))</span>
+<span class="code-line" id="gui-source-L333" data-line="333"></span>
+<span class="code-line" id="gui-source-L334" data-line="334">tk.Button(</span>
+<span class="code-line" id="gui-source-L335" data-line="335">    prescription_tab,</span>
+<span class="code-line" id="gui-source-L336" data-line="336">    text=&quot;Add Line&quot;,</span>
+<span class="code-line" id="gui-source-L337" data-line="337">    command=handle_add_line</span>
+<span class="code-line" id="gui-source-L338" data-line="338">).pack(pady=(0, 8))</span>
+<span class="code-line" id="gui-source-L339" data-line="339"></span>
+<span class="code-line" id="gui-source-L340" data-line="340">prescription_lines_list = tk.Listbox(prescription_tab, width=55, height=5)</span>
+<span class="code-line" id="gui-source-L341" data-line="341">prescription_lines_list.pack(pady=(0, 8))</span>
+<span class="code-line" id="gui-source-L342" data-line="342"></span>
+<span class="code-line" id="gui-source-L343" data-line="343">tk.Button(</span>
+<span class="code-line" id="gui-source-L344" data-line="344">    prescription_tab,</span>
+<span class="code-line" id="gui-source-L345" data-line="345">    text=&quot;Save Prescription&quot;,</span>
+<span class="code-line" id="gui-source-L346" data-line="346">    command=handle_save_prescription</span>
+<span class="code-line" id="gui-source-L347" data-line="347">).pack()</span>
+<span class="code-line" id="gui-source-L348" data-line="348">dispense_tree = ttk.Treeview(</span>
+<span class="code-line" id="gui-source-L349" data-line="349">    dispense_tab,</span>
+<span class="code-line" id="gui-source-L350" data-line="350">    columns=(&quot;id&quot;, &quot;patient&quot;, &quot;branch&quot;, &quot;status&quot;),</span>
+<span class="code-line" id="gui-source-L351" data-line="351">    show=&quot;headings&quot;,</span>
+<span class="code-line" id="gui-source-L352" data-line="352">    selectmode=&quot;browse&quot;,</span>
+<span class="code-line" id="gui-source-L353" data-line="353">    height=10</span>
+<span class="code-line" id="gui-source-L354" data-line="354">)</span>
+<span class="code-line" id="gui-source-L355" data-line="355"></span>
+<span class="code-line" id="gui-source-L356" data-line="356">for column, heading, width in (</span>
+<span class="code-line" id="gui-source-L357" data-line="357">    (&quot;id&quot;, &quot;ID&quot;, 80),</span>
+<span class="code-line" id="gui-source-L358" data-line="358">    (&quot;patient&quot;, &quot;Patient ID&quot;, 220),</span>
+<span class="code-line" id="gui-source-L359" data-line="359">    (&quot;branch&quot;, &quot;Branch&quot;, 220),</span>
+<span class="code-line" id="gui-source-L360" data-line="360">    (&quot;status&quot;, &quot;Status&quot;, 120)</span>
+<span class="code-line" id="gui-source-L361" data-line="361">):</span>
+<span class="code-line" id="gui-source-L362" data-line="362">    dispense_tree.heading(column, text=heading)</span>
+<span class="code-line" id="gui-source-L363" data-line="363">    dispense_tree.column(column, width=width, anchor=&quot;w&quot;)</span>
+<span class="code-line" id="gui-source-L364" data-line="364"></span>
+<span class="code-line" id="gui-source-L365" data-line="365">dispense_tree.pack(fill=&quot;x&quot;, padx=16, pady=16)</span>
+<span class="code-line" id="gui-source-L366" data-line="366">tk.Button(</span>
+<span class="code-line" id="gui-source-L367" data-line="367">    dispense_tab,</span>
+<span class="code-line" id="gui-source-L368" data-line="368">    text=&quot;Dispense Selected&quot;,</span>
+<span class="code-line" id="gui-source-L369" data-line="369">    command=handle_dispense</span>
+<span class="code-line" id="gui-source-L370" data-line="370">).pack()</span>
+<span class="code-line" id="gui-source-L371" data-line="371">notebook.bind(&quot;&lt;&lt;NotebookTabChanged&gt;&gt;&quot;, refresh_stock_choices)</span>
+<span class="code-line" id="gui-source-L372" data-line="372">notebook.bind(&quot;&lt;&lt;NotebookTabChanged&gt;&gt;&quot;, refresh_prescriptions, add=&quot;+&quot;)</span>
+<span class="code-line" id="gui-source-L373" data-line="373">notebook.bind(</span>
+<span class="code-line" id="gui-source-L374" data-line="374">    &quot;&lt;&lt;NotebookTabChanged&gt;&gt;&quot;,</span>
+<span class="code-line" id="gui-source-L375" data-line="375">    lambda event: low_stock_tab.refresh(),</span>
+<span class="code-line" id="gui-source-L376" data-line="376">    add=&quot;+&quot;</span>
+<span class="code-line" id="gui-source-L377" data-line="377">)</span>
+<span class="code-line" id="gui-source-L378" data-line="378">window.mainloop()</span></code></pre>
+      </div>
+    </details>
+<details class="code-details full-source" data-print="skip">
+      <summary>Open complete low_stock_view.py</summary>
+      <div class="code-shell">
+        <div class="code-toolbar"><span>low_stock_view.py <span class="line-range">Lines 1–82</span></span><button class="copy-button" type="button" data-copy="view-source">Copy code</button></div>
+        <pre tabindex="0" aria-label="Open complete low_stock_view.py"><code id="view-source"><span class="code-line" id="view-source-L1" data-line="1">import sqlite3</span>
+<span class="code-line" id="view-source-L2" data-line="2">import tkinter as tk</span>
+<span class="code-line" id="view-source-L3" data-line="3">from tkinter import ttk</span>
+<span class="code-line" id="view-source-L4" data-line="4"></span>
+<span class="code-line" id="view-source-L5" data-line="5">from db import DB_PATH, PharmacyError</span>
+<span class="code-line" id="view-source-L6" data-line="6">from low_stock import list_low_stock</span>
+<span class="code-line" id="view-source-L7" data-line="7">from stock import list_branches</span>
+<span class="code-line" id="view-source-L8" data-line="8"></span>
+<span class="code-line" id="view-source-L9" data-line="9"></span>
+<span class="code-line" id="view-source-L10" data-line="10">class LowStockView(ttk.Frame):</span>
+<span class="code-line" id="view-source-L11" data-line="11">    def __init__(self, parent, *, db_path=DB_PATH):</span>
+<span class="code-line" id="view-source-L12" data-line="12">        super().__init__(parent, padding=16)</span>
+<span class="code-line" id="view-source-L13" data-line="13">        self.db_path = db_path</span>
+<span class="code-line" id="view-source-L14" data-line="14">        self.branch_ids = {}</span>
+<span class="code-line" id="view-source-L15" data-line="15">        ttk.Label(self, text=&quot;Branch&quot;).grid(row=0, column=0, sticky=&quot;w&quot;)</span>
+<span class="code-line" id="view-source-L16" data-line="16">        self.branch_selector = ttk.Combobox(self, state=&quot;readonly&quot;, width=42)</span>
+<span class="code-line" id="view-source-L17" data-line="17">        self.branch_selector.grid(row=1, column=0, sticky=&quot;ew&quot;, pady=(4, 12))</span>
+<span class="code-line" id="view-source-L18" data-line="18">        self.branch_selector.bind(&quot;&lt;&lt;ComboboxSelected&gt;&gt;&quot;, self._load_report)</span>
+<span class="code-line" id="view-source-L19" data-line="19">        ttk.Button(self, text=&quot;Refresh&quot;, command=self.refresh).grid(</span>
+<span class="code-line" id="view-source-L20" data-line="20">            row=1, column=1, padx=(12, 0), sticky=&quot;e&quot;</span>
+<span class="code-line" id="view-source-L21" data-line="21">        )</span>
+<span class="code-line" id="view-source-L22" data-line="22"></span>
+<span class="code-line" id="view-source-L23" data-line="23">        columns = (&quot;code&quot;, &quot;name&quot;, &quot;quantity&quot;, &quot;reorder_level&quot;)</span>
+<span class="code-line" id="view-source-L24" data-line="24">        self.report = ttk.Treeview(self, columns=columns, show=&quot;headings&quot;, height=12)</span>
+<span class="code-line" id="view-source-L25" data-line="25">        for column, title, width in zip(</span>
+<span class="code-line" id="view-source-L26" data-line="26">            columns,</span>
+<span class="code-line" id="view-source-L27" data-line="27">            (&quot;Medicine code&quot;, &quot;Name&quot;, &quot;On hand&quot;, &quot;Reorder level&quot;),</span>
+<span class="code-line" id="view-source-L28" data-line="28">            (130, 300, 100, 110),</span>
+<span class="code-line" id="view-source-L29" data-line="29">        ):</span>
+<span class="code-line" id="view-source-L30" data-line="30">            self.report.heading(column, text=title)</span>
+<span class="code-line" id="view-source-L31" data-line="31">            self.report.column(column, width=width, anchor=&quot;w&quot;)</span>
+<span class="code-line" id="view-source-L32" data-line="32">        self.report.grid(row=2, column=0, columnspan=2, sticky=&quot;nsew&quot;)</span>
+<span class="code-line" id="view-source-L33" data-line="33">        scrollbar = ttk.Scrollbar(self, orient=&quot;vertical&quot;, command=self.report.yview)</span>
+<span class="code-line" id="view-source-L34" data-line="34">        scrollbar.grid(row=2, column=2, sticky=&quot;ns&quot;)</span>
+<span class="code-line" id="view-source-L35" data-line="35">        self.report.configure(yscrollcommand=scrollbar.set)</span>
+<span class="code-line" id="view-source-L36" data-line="36"></span>
+<span class="code-line" id="view-source-L37" data-line="37">        self.status = tk.StringVar(master=self)</span>
+<span class="code-line" id="view-source-L38" data-line="38">        ttk.Label(self, textvariable=self.status, wraplength=700).grid(</span>
+<span class="code-line" id="view-source-L39" data-line="39">            row=3, column=0, columnspan=2, sticky=&quot;w&quot;, pady=(10, 0)</span>
+<span class="code-line" id="view-source-L40" data-line="40">        )</span>
+<span class="code-line" id="view-source-L41" data-line="41">        self.columnconfigure(0, weight=1)</span>
+<span class="code-line" id="view-source-L42" data-line="42">        self.rowconfigure(2, weight=1)</span>
+<span class="code-line" id="view-source-L43" data-line="43"></span>
+<span class="code-line" id="view-source-L44" data-line="44">    def refresh(self):</span>
+<span class="code-line" id="view-source-L45" data-line="45">        selected = self.branch_selector.get()</span>
+<span class="code-line" id="view-source-L46" data-line="46">        try:</span>
+<span class="code-line" id="view-source-L47" data-line="47">            branches = list_branches(db_path=self.db_path)</span>
+<span class="code-line" id="view-source-L48" data-line="48">        except sqlite3.Error as error:</span>
+<span class="code-line" id="view-source-L49" data-line="49">            self.branch_ids.clear()</span>
+<span class="code-line" id="view-source-L50" data-line="50">            self.branch_selector.configure(values=())</span>
+<span class="code-line" id="view-source-L51" data-line="51">            self.branch_selector.set(&quot;&quot;)</span>
+<span class="code-line" id="view-source-L52" data-line="52">            self._clear_report()</span>
+<span class="code-line" id="view-source-L53" data-line="53">            self.status.set(f&quot;Could not load branches. {error}&quot;)</span>
+<span class="code-line" id="view-source-L54" data-line="54">            return</span>
+<span class="code-line" id="view-source-L55" data-line="55">        self.branch_ids = {f&quot;{item.name} (#{item.id})&quot;: item.id for item in branches}</span>
+<span class="code-line" id="view-source-L56" data-line="56">        self.branch_selector.configure(values=tuple(self.branch_ids))</span>
+<span class="code-line" id="view-source-L57" data-line="57">        self.branch_selector.set(</span>
+<span class="code-line" id="view-source-L58" data-line="58">            selected if selected in self.branch_ids else next(iter(self.branch_ids), &quot;&quot;)</span>
+<span class="code-line" id="view-source-L59" data-line="59">        )</span>
+<span class="code-line" id="view-source-L60" data-line="60">        self._load_report()</span>
+<span class="code-line" id="view-source-L61" data-line="61"></span>
+<span class="code-line" id="view-source-L62" data-line="62">    def _clear_report(self):</span>
+<span class="code-line" id="view-source-L63" data-line="63">        for item in self.report.get_children():</span>
+<span class="code-line" id="view-source-L64" data-line="64">            self.report.delete(item)</span>
+<span class="code-line" id="view-source-L65" data-line="65"></span>
+<span class="code-line" id="view-source-L66" data-line="66">    def _load_report(self, _event=None):</span>
+<span class="code-line" id="view-source-L67" data-line="67">        self._clear_report()</span>
+<span class="code-line" id="view-source-L68" data-line="68">        branch_id = self.branch_ids.get(self.branch_selector.get())</span>
+<span class="code-line" id="view-source-L69" data-line="69">        if branch_id is None:</span>
+<span class="code-line" id="view-source-L70" data-line="70">            self.status.set(&quot;Create a branch to view its low-stock report.&quot;)</span>
+<span class="code-line" id="view-source-L71" data-line="71">            return</span>
+<span class="code-line" id="view-source-L72" data-line="72">        try:</span>
+<span class="code-line" id="view-source-L73" data-line="73">            items = list_low_stock(branch_id, db_path=self.db_path)</span>
+<span class="code-line" id="view-source-L74" data-line="74">        except (PharmacyError, sqlite3.Error) as error:</span>
+<span class="code-line" id="view-source-L75" data-line="75">            self.status.set(f&quot;Could not load the report. {error}&quot;)</span>
+<span class="code-line" id="view-source-L76" data-line="76">            return</span>
+<span class="code-line" id="view-source-L77" data-line="77">        for item in items:</span>
+<span class="code-line" id="view-source-L78" data-line="78">            self.report.insert(</span>
+<span class="code-line" id="view-source-L79" data-line="79">                &quot;&quot;, &quot;end&quot;,</span>
+<span class="code-line" id="view-source-L80" data-line="80">                values=(item.medicine_code, item.name, item.quantity, item.reorder_level),</span>
+<span class="code-line" id="view-source-L81" data-line="81">            )</span>
+<span class="code-line" id="view-source-L82" data-line="82">        self.status.set(f&quot;{len(items)} tracked item(s) at or below reorder level.&quot;)</span></code></pre>
+      </div>
+    </details>
+<p>The repository and pull request provide the implementation history and contribution record. <a href="https://github.com/UCU-Campus-Pharmarcy/OOP-FINAL-PROJECT/tree/main" target="_blank" rel="noopener noreferrer">Merged group repository</a> · <a href="https://github.com/UCU-Campus-Pharmarcy/OOP-FINAL-PROJECT/pull/2" target="_blank" rel="noopener noreferrer">Member 4 pull request 2</a></p>
+</section>
+  <footer>Source revision <code>c1e84db4b9a2b015c1d5b5537cb75a1c0a401c66</code>. This self-contained guide includes its styles, scripts, and source excerpts for offline use.</footer>
+</main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<dialog class="manual-copy" id="manual-copy" aria-labelledby="manual-copy-title"><h2 id="manual-copy-title">Copy the selected code</h2><p>Press Ctrl+C to copy, then close this window.</p><textarea id="manual-copy-text" readonly aria-label="Code to copy"></textarea><button id="close-copy" type="button">Close</button></dialog>
+<script>
+(() => {
+  "use strict";
+  const search = document.getElementById("search");
+  const clearSearch = document.getElementById("clear-search");
+  const sections = Array.from(document.querySelectorAll("section[data-searchable]"));
+  const status = document.getElementById("search-status");
+  const empty = document.getElementById("empty-state");
+  const toast = document.getElementById("toast");
+  let toastTimer;
+  let printStates = [];
+  if (window.matchMedia("(max-width:740px)").matches) {
+    document.querySelector(".contents").open = false;
+  }
+
+  function applySearch() {
+    const query = search.value.trim().toLowerCase();
+    let visible = 0;
+    sections.forEach((section) => {
+      const content = (section.textContent + " " + section.dataset.keywords).toLowerCase();
+      section.hidden = Boolean(query) && !content.includes(query);
+      if (!section.hidden) visible += 1;
+    });
+    status.textContent = query ? visible + " matching topics" : sections.length + " topics in this guide";
+    empty.hidden = visible > 0;
+    clearSearch.hidden = !query;
+  }
+
+  search.addEventListener("input", applySearch);
+  clearSearch.addEventListener("click", () => {
+    search.value = "";
+    applySearch();
+    search.focus();
+  });
+  search.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      search.value = "";
+      applySearch();
+    }
+  });
+
+  document.querySelectorAll('a[href^="#"]').forEach((link) => {
+    link.addEventListener("click", (event) => {
+      const id = decodeURIComponent(link.getAttribute("href").slice(1));
+      const target = document.getElementById(id);
+      if (!target) return;
+      event.preventDefault();
+      const section = target.closest("section[data-searchable]");
+      if (section && section.hidden) {
+        search.value = "";
+        applySearch();
+      }
+      let parent = target.parentElement;
+      while (parent) {
+        if (parent.tagName === "DETAILS") parent.open = true;
+        parent = parent.parentElement;
+      }
+      history.replaceState(null, "", "#" + id);
+      target.scrollIntoView({ block: "start", behavior: "auto" });
+      if (target.matches("section, main")) target.focus({ preventScroll: true });
+    });
+  });
+
+  function notify(message) {
+    clearTimeout(toastTimer);
+    toast.textContent = message;
+    toast.hidden = false;
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+  }
+
+  function legacyCopy(text) {
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.left = "-10000px";
+    field.style.top = "0";
+    document.body.appendChild(field);
+    field.select();
+    let succeeded = false;
+    try { succeeded = document.execCommand("copy"); } catch (error) { succeeded = false; }
+    field.remove();
+    return succeeded;
+  }
+
+  document.querySelectorAll("button[data-copy]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const text = document.getElementById(button.dataset.copy).textContent;
+      let copied = false;
+      if (navigator.clipboard && window.isSecureContext) {
+        try { await navigator.clipboard.writeText(text); copied = true; } catch (error) { copied = false; }
+      }
+      if (!copied) copied = legacyCopy(text);
+      if (copied) {
+        notify("Code copied with indentation");
+      } else {
+        const dialog = document.getElementById("manual-copy");
+        const field = document.getElementById("manual-copy-text");
+        field.value = text;
+        dialog.showModal();
+        field.focus();
+        field.select();
+      }
+    });
+  });
+
+  document.getElementById("close-copy").addEventListener("click", () => {
+    document.getElementById("manual-copy").close();
+  });
+  document.getElementById("print-guide").addEventListener("click", () => window.print());
+  window.addEventListener("beforeprint", () => {
+    printStates = Array.from(document.querySelectorAll('details[data-print="include"], details.question')).map((detail) => [detail, detail.open]);
+    printStates.forEach(([detail]) => { detail.open = true; });
+    sections.forEach((section) => { section.hidden = false; });
+  });
+  window.addEventListener("afterprint", () => {
+    printStates.forEach(([detail, wasOpen]) => { detail.open = wasOpen; });
+    applySearch();
+  });
+
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting || entry.target.hidden) return;
+        document.querySelectorAll('.contents nav a[aria-current]').forEach((link) => link.removeAttribute("aria-current"));
+        const link = document.querySelector('.contents nav a[href="#' + entry.target.id + '"]');
+        if (link) link.setAttribute("aria-current", "location");
+      });
+    }, { rootMargin: "-8% 0px -72% 0px", threshold: 0 });
+    sections.forEach((section) => observer.observe(section));
+  }
+  applySearch();
+})();
+</script>
+</body>
+</html>

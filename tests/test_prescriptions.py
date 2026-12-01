@@ -30,8 +30,8 @@ class PrescriptionTests(unittest.TestCase):
 
     def create(self, lines, prescriber_code=None):
         return create_prescription(
-            self.cedar, "PAT-TEST-001", lines,
-            prescriber_code=prescriber_code, db_path=self.path,
+            self.cedar, prescriber_code, lines,
+            patient_id="PAT-TEST-001", db_path=self.path,
         )
 
     def quantities(self, branch):
@@ -70,3 +70,49 @@ class PrescriptionTests(unittest.TestCase):
         self.assertEqual([(line.medicine_code, line.quantity) for line in lines], [("MED001", 5)])
         dispense_prescription(prescription_id, db_path=self.path)
         self.assertEqual(self.quantities(self.cedar)["MED001"], 19)
+
+    def test_cancelled_prescription_rejects_dispense_and_repeat_cancellation(self):
+        prescription_id = self.create([("MED001", 2)])
+        before = self.quantities(self.cedar)
+        cancel_prescription(prescription_id, db_path=self.path)
+        self.assertEqual(self.status(prescription_id), "Cancelled")
+        with self.assertRaisesRegex(PharmacyError, "cancelled"):
+            dispense_prescription(prescription_id, db_path=self.path)
+        with self.assertRaisesRegex(PharmacyError, "pending"):
+            cancel_prescription(prescription_id, db_path=self.path)
+        self.assertEqual(self.quantities(self.cedar), before)
+
+    def test_dispensed_prescription_rejects_cancellation(self):
+        prescription_id = self.create([("MED001", 2)])
+        dispense_prescription(prescription_id, db_path=self.path)
+        with self.assertRaisesRegex(PharmacyError, "pending"):
+            cancel_prescription(prescription_id, db_path=self.path)
+        self.assertEqual(self.status(prescription_id), "Dispensed")
+        self.assertEqual(self.quantities(self.cedar)["MED001"], 22)
+
+    def test_concurrent_dispense_reduces_stock_only_once(self):
+        prescription_id = self.create([("MED001", 2)])
+        barrier = Barrier(2)
+
+        def attempt_dispense():
+            barrier.wait(timeout=10)
+            try:
+                dispense_prescription(prescription_id, db_path=self.path)
+            except PharmacyError:
+                return "rejected"
+            return "dispensed"
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futures = [executor.submit(attempt_dispense) for _ in range(2)]
+            results = [future.result(timeout=15) for future in futures]
+
+        self.assertCountEqual(results, ["dispensed", "rejected"])
+        self.assertEqual(self.quantities(self.cedar)["MED001"], 22)
+        self.assertEqual(self.status(prescription_id), "Dispensed")
+
+    def test_invalid_lines_create_no_prescription(self):
+        for lines in (None, [], [("MED001",)], [("MED001", 1, 2)],
+                      [("MED001", True)], [("MED001", MAX_SQLITE_INTEGER + 1)]):
+            with self.subTest(lines=lines), self.assertRaises(PharmacyError):
+                self.create(lines)
+        self.assertEqual(list_prescriptions(db_path=self.path), [])

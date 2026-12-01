@@ -1,129 +1,86 @@
 # OOP-FINAL-PROJECT
-# CSC2105 Campus Pharmacy System
-
-## Shared project setup
-
-This folder contains the complete Python application, SQLite schema, five member handoffs, and executable tests. Start with the commands below, then read your member's handoff and the shared integration contract before modifying a public interface.
-
-```text
-Campus Pharmacy System/
-├── README.md
-├── db.py                       Member 2
-├── schema.sql                  Member 2
-├── stock.py                    Member 2
-├── medicines.py                Member 1
-├── prescriptions.py            Member 3
-├── gui.py                      Member 4
-├── low_stock.py                Member 5
-├── low_stock_view.py           Member 5
-├── tests/
-│   ├── test_database.py        Member 2
-│   ├── test_medicines.py       Member 1
-│   ├── test_prescriptions.py   Member 3
-│   ├── test_gui.py             Member 4
-│   └── test_low_stock.py       Member 5
-├── handoffs/
-│   ├── member-1.md
-│   ├── member-2.md
-│   ├── member-3.md
-│   ├── member-4.md
-│   └── member-5.md
-└── docs/
-    ├── INTEGRATION.md
-    ├── DESIGN.md
-    ├── REPORT_OUTLINE.md
-    └── VERIFICATION.md
-```
-
-### File ownership and integration
-
-| Member | Main responsibility and files | Public interface and callers |
-| --- | --- | --- |
-| 1 | Design and registration in `medicines.py`, `docs/DESIGN.md`, and catalogue tests | Medicine subclasses and `register_medicine`, `get_medicine`, `list_medicines`, `medicine_from_row`. Member 4 calls catalogue services. Member 3 reconstructs subclasses and calls their authorization policy. |
-| 2 | SQLite, branches, and stock in `db.py`, `schema.sql`, `stock.py`, and database tests | Shared connection, setup, validation, and `PharmacyError`. `create_branch`, `list_branches`, `receive_stock`, and `list_stock` support Members 4 and 5. All services use the shared connection helper. |
-| 3 | Prescriptions in `prescriptions.py` and its tests | Create, dispense, cancel, and list prescriptions, lines, and prescribers. Member 4 calls these services. Dispensing uses Member 1's policy and Member 2's schema. |
-| 4 | Desktop application in `gui.py` and GUI tests | `PharmacyApp(db_path=...)` builds the app. `main()` is its command-line entry. The app calls services and embeds Member 5's report frame. |
-| 5 | Reports and final evidence in `low_stock.py`, `low_stock_view.py`, report tests, README, and report outline | `list_low_stock(branch_id, *, db_path=...)` returns report records. `LowStockView(parent, *, db_path=...)` and `refresh()` are used by Member 4. Coordinate the complete test run and actual group evidence. |
-
-[INTEGRATION.md](docs/INTEGRATION.md) defines the complete signatures, record fields, schema, return values, error conventions, and scope choices. [DESIGN.md](docs/DESIGN.md) contains the requirements, UML, workflow, and traceability.
 
 ## Run the application
 
-Extract the ZIP, open PowerShell in this folder, and run the following commands. Python 3.11 or newer with Tkinter is required.
+Use Python 3.11 or later with tkinter installed. The application uses the Python standard library.
+
+From the project folder, run the application.
 
 ```powershell
-python --version
-python db.py --seed
 python gui.py
 ```
 
-The first command checks your Python version. `db.py --seed` creates `pharmacy.db` and inserts fictional samples. `gui.py` opens the desktop app using that same file. Changes survive closing and reopening the app. Repeating initialization or seeding preserves current stock balances.
+The application creates the SQLite database `pharmacy.db` when it starts.
 
-For an independent demo file, pass the same path to both commands.
+Use the Register Medicine, Branches, Receive Stock, Create Prescription, Dispense, and Low Stock tabs to complete the pharmacy workflow. Use fictional patient IDs when creating prescriptions.
+
+To load fictional sample data, run the following command before opening the application.
 
 ```powershell
-python db.py --db demo.db --seed
-python gui.py --db demo.db
+python db.py --seed
 ```
 
-All paths are relative to the folder where you run the command, except the default `pharmacy.db`, which is always beside `db.py`. Keep `schema.sql` beside `db.py`. The new project starts with a fresh schema. Existing databases from another version require a reviewed migration or a separate demo filename.
+The fictional sample prescriber code `DR001` authorizes controlled medicines. Ordinary medicines can be dispensed with a blank prescriber code.
 
-### Dependencies
+Existing databases are upgraded when the application starts. Older prescription records without patient IDs receive fictional identifiers such as `FICTIONAL-LEGACY-1`.
 
-The runtime and tests use Python's standard library, including `sqlite3`, `tkinter`, `decimal`, `dataclasses`, `argparse`, and `unittest`. No pip packages are required. If your Python installation lacks Tkinter, install your Python distribution's Tk support. `python -m tkinter` opens a small installation-check window.
+## Run tests
 
-## Run all tests
+The tests use temporary SQLite databases.
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-Each test creates a temporary database. GUI tests exercise real Tkinter widgets and callbacks with message boxes mocked. On a machine without a graphical display, those tests report a skip. The service and database tests still run. [VERIFICATION.md](docs/VERIFICATION.md) records the checks actually performed on this delivered package.
+## Manual demo checklist
 
-## Five member handoffs
+1. Register an ordinary medicine using an unused code and reorder level 5. Check that a zero price is rejected before saving a valid positive price.
+2. Create a branch using an unused name and verify that repeating the name is rejected.
+3. Receive 5 units of the new medicine at that branch. Check that quantities 0, -1, and 2.5 are rejected.
+4. Open Low Stock and select the branch. The medicine appears at quantity 5. Receive 1 more unit and return to Low Stock. It is now above the threshold and disappears from the list.
+5. At a branch with enough stock, create a prescription with a fictional patient ID and two medicine lines. Use the seeded prescriber DR001 when including controlled MED002. Dispense it and check the Dispensed status.
+6. Select the same prescription again and verify that a second dispense is rejected.
+7. Create a controlled-medicine prescription with prescriber BAD001. Dispensing produces an authorization error and the prescription stays Pending.
+8. Create a two-line prescription whose second medicine quantity exceeds available stock. Dispensing fails and the prescription stays Pending. The automated rollback test verifies that every stock deduction is rolled back.
+9. Restart the application and check that saved branches, medicines, prescription statuses, and low-stock results reload.
 
-Each handoff links to the full source files owned by that member. It also explains dependencies, how the code works, a demo with expected results, suggested commits, a task-log template, and two oral defence questions. Keep the shared folder structure when combining the files.
+## Member 4 progress - Day 3, 19 November 2026
 
-1. [Member 1 — Design and medicine registration](handoffs/member-1.md)
-2. [Member 2 — SQLite and branch stock](handoffs/member-2.md)
-3. [Member 3 — Prescriptions and dispensing](handoffs/member-3.md)
-4. [Member 4 — Tkinter desktop app](handoffs/member-4.md)
-5. [Member 5 — Low stock, tests, and report](handoffs/member-5.md)
+Connected the Register Medicine form to the existing medicine registration and SQLite modules.
 
-## Fictional sample data
+- Enabled the Register button and read all five form values.
+- Added clear error messages for missing code or name, invalid prices, and invalid reorder levels.
+- Saved valid medicines to SQLite and displayed a success message.
+- Verified duplicate-code rejection and persistence after restarting the application.
+- Included the required supporting modules, corrected zero-price validation, and documented setup.
 
-| Branch | Medicine | Quantity | Reorder level |
-| --- | --- | --- | --- |
-| Cedar Campus | MED001 — Demo Relief, Ordinary | 24 | 5 |
-| Cedar Campus | MED002 — Demo Control, Controlled | 12 | 3 |
-| Lake Campus | MED001 — Demo Relief, Ordinary | 3 | 5 |
-| Lake Campus | MED002 — Demo Control, Controlled | 8 | 3 |
+The task log records the implementation commit, checks performed, and Codex assistance with examples, debugging, verification, and Git. [View Member 4's task log](member4-task-log.md)
 
-`DR001` is the simulated approved prescriber. Use invented patient IDs such as `PAT-DEMO-001`. Controlled or mixed prescriptions need a code currently on the allow-list when dispensing. Ordinary prescriptions can be dispensed without one. Repeated medicine lines are combined by normalized code before saving. The prescribed branch supplies every line.
+## Member 4 progress - Day 4, 20 November 2026
 
-Low stock means a tracked branch item whose quantity is at or below its medicine's reorder level. A row at zero is included. A missing stock row represents an item that branch does not track. Prices use exact two-decimal minor units without assuming a currency. The application includes cancellation of pending prescriptions as an optional extension from the brief. Advanced transfers and an allow-list editor are outside this implementation's scope.
+- Organized the application into Register Medicine, Branches, and Receive Stock tabs.
+- Connected branch creation to the existing stock module and displayed duplicate-name errors.
+- Loaded saved branches and medicines into dropdowns that refresh when switching tabs.
+- Connected stock receipt to the selected branch's stored ID and displayed the updated quantity.
+- Verified invalid-quantity rejection, separate stock balances per branch, and persistence after restarting.
 
-## Suggested merge order
+The final database check showed 15 units at Day 4 clinic and 3 units at Day 4 satellite for DAY3-001. The task log records the implementation commit and Codex assistance. [View Member 4's task log](member4-task-log.md)
 
-Agree on `docs/INTEGRATION.md`. Merge Member 2's schema and helpers first, Member 1's model second, and Member 3's prescriptions third. Merge Member 5's report service and frame before Member 4's GUI. The completed files in this package already use those interfaces. Individual tests can develop in parallel. Run the full suite after combining changes. Each group member should record their actual work, commits, tests, and demo evidence.
+## Member 4 progress - Day 5, completed 22 November 2026
 
-## End-to-end smoke test
+- Added fictional patient, branch, prescriber, and medicine fields with a list of draft prescription lines.
+- Connected prescription saving to SQLite and displayed saved records with their patient, branch, and status.
+- Connected the Dispense Selected button and verified successful dispensing and rejection of a second dispense through the app.
+- Corrected supporting prescription rules for patient IDs, controlled-medicine authorization during dispensing, and cancelled status, including migration of existing databases.
+- Passed 16 automated tests covering authorization, ordinary medicines, multi-line rollback, repeat dispensing, persistence, and migration. Additional callback checks used mocked widgets and temporary databases.
 
-Use a fresh demo filename so the initial quantities are reproducible. The following are **expected results** for a group demonstration. Record your own observations in the report.
+The task log records the code contribution, checks, and Codex assistance. [View Member 4's task log](member4-task-log.md)
 
-| Step | Action | Expected result |
-| --- | --- | --- |
-| 1 | Create `Workshop Demo` on Branches. Register `DEMO-A`, Ordinary, price `12.50`, reorder 3, and `DEMO-B`, Controlled, price `25.00`, reorder 1. | The new branch and medicines appear in selection lists. |
-| 2 | Receive 5 of A and 2 of B at Workshop Demo. | The stock table shows A=5 and B=2. |
-| 3 | Create a prescription for `PAT-DEMO-001`, Workshop Demo, code `DR001`, with A=2 and B=2. Dispense it. | Status becomes `Dispensed`. A=3 and B=0. |
-| 4 | Open Low stock and choose Workshop Demo. | A appears at its threshold and B appears at zero. Selecting a different branch shows that branch's report. |
-| 5 | Try to dispense the same prescription again. | A clear error appears and stock stays A=3, B=0. |
-| 6 | Close and reopen the app on that same database. | The stock and dispensed status persist. |
+## Member 4 progress - Day 6, 22 November 2026
 
-Also demonstrate three rejection paths. A zero unit price fails registration. A controlled prescription with an unknown prescriber code remains pending when dispensing fails. A multi-line prescription whose second line exceeds stock leaves both quantities and the pending status intact. The tests include these cases.
+- Connected the existing LowStockView as the sixth tab and refreshed it when switching tabs.
+- Verified Lake Campus MED001 appeared with quantity 3 and reorder level 5, still appeared at quantity 5, and disappeared after another receipt increased it to 6.
+- Ran all 16 automated tests successfully and added the manual demo checklist above.
+- Checked the application includes the modules needed for its six screens and recorded the work in the task log.
 
-## Report and contribution evidence
-
-[REPORT_OUTLINE.md](docs/REPORT_OUTLINE.md) provides the final report structure and places for actual results and evidence. The brief requires Trebuchet MS, 12 pt, 1.5 spacing, justified body text, and IEEE referencing in the submitted report. Its milestone dates are published on Moodle.
-
-This package's implementation, tests, and explanatory material were generated with AI assistance. Record that assistance accurately in the group's declaration, identify any later AI-assisted changes, and cite reused code sources in the report. Each member should understand, review, modify as needed, and defend the files assigned to them.
+Integration fixes included correcting dropdown refresh order and indentation, adding missing draft-line controls, and upgrading prescription storage and dispensing checks. Codex assisted with examples, debugging, verification, Git, and documentation. [View Member 4's task log](member4-task-log.md)

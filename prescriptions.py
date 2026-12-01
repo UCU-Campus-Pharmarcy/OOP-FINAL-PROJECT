@@ -1,5 +1,3 @@
-"""Multi-line prescriptions and atomic, branch-specific dispensing."""
-
 from collections.abc import Iterable
 from contextlib import closing
 from dataclasses import dataclass
@@ -16,6 +14,9 @@ from db import (
 from medicines import medicine_from_row
 
 
+LEGACY_PATIENT_ID = "FICTIONAL-LEGACY"
+
+
 @dataclass(frozen=True)
 class Prescriber:
     code: str
@@ -26,9 +27,9 @@ class Prescriber:
 class Prescription:
     id: int
     branch_id: int
-    patient_id: str
     prescriber_code: str | None
     status: str
+    patient_id: str = LEGACY_PATIENT_ID
 
 
 @dataclass(frozen=True)
@@ -39,16 +40,16 @@ class PrescriptionLine:
 
 def create_prescription(
     branch_id: int,
-    patient_id: str,
+    prescriber_code: str | None,
     lines: Iterable[tuple[str, int]],
     *,
-     prescriber_code: str | None = None,
     db_path: str | Path = DB_PATH,
+    patient_id: str = LEGACY_PATIENT_ID,
 ) -> int:
-    """Save a pending header and aggregated lines together and return its ID.
+    """Save a pending prescription with a fictional patient ID and return its ID.
 
-    A prescriber code is optional while recording a prescription. Controlled
-    medicines require an allow-listed code when dispensing is attempted.
+    Older callers that omit patient_id use FICTIONAL-LEGACY. New forms should
+    supply the fictional identifier entered by the user.
     """
     branch_id = require_positive_integer(branch_id, "Branch ID")
     patient_id = require_text(patient_id, "Fictional patient identifier")
@@ -65,13 +66,14 @@ def create_prescription(
     quantities: dict[str, int] = {}
     for line in iterator:
         try:
-            code, quantity = line
+            medicine_code, quantity = line
         except (TypeError, ValueError) as error:
             raise PharmacyError("Each prescription line needs a medicine code and quantity.") from error
-        code = normalize_code(code)
+        medicine_code = normalize_code(medicine_code)
         quantity = require_positive_integer(quantity, "Line quantity")
-        quantities[code] = require_positive_integer(
-            quantities.get(code, 0) + quantity, f"Total quantity for {code}"
+        total_quantity = quantities.get(medicine_code, 0) + quantity
+        quantities[medicine_code] = require_positive_integer(
+            total_quantity, f"Total quantity for {medicine_code}"
         )
     if not quantities:
         raise PharmacyError("Add at least one medicine to the prescription.")
@@ -80,29 +82,30 @@ def create_prescription(
         connection.execute("BEGIN IMMEDIATE")
         if connection.execute("SELECT 1 FROM branches WHERE id = ?", (branch_id,)).fetchone() is None:
             raise PharmacyError("Select an existing branch.")
-        for code in quantities:
-            if connection.execute("SELECT 1 FROM medicines WHERE code = ?", (code,)).fetchone() is None:
-                raise PharmacyError(f"Medicine {code} is not registered.")
+        for medicine_code in quantities:
+            medicine = connection.execute(
+                "SELECT 1 FROM medicines WHERE code = ?", (medicine_code,)
+            ).fetchone()
+            if medicine is None:
+                raise PharmacyError(f"Medicine {medicine_code} is not registered.")
 
         cursor = connection.execute(
-            """INSERT INTO prescriptions (branch_id, patient_id, prescriber_code)
-            VALUES (?, ?, ?)""",
-                        (branch_id, patient_id, prescriber_code),
+            "INSERT INTO prescriptions (branch_id, prescriber_code, patient_id) VALUES (?, ?, ?)",
+            (branch_id, prescriber_code, patient_id),
         )
         prescription_id = cursor.lastrowid
         connection.executemany(
-            """INSERT INTO prescription_lines (prescription_id, medicine_code, quantity)
-               VALUES (?, ?, ?)""",
+            "INSERT INTO prescription_lines (prescription_id, medicine_code, quantity) VALUES (?, ?, ?)",
             ((prescription_id, code, quantity) for code, quantity in quantities.items()),
         )
     return prescription_id
 
 
 def dispense_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH) -> None:
-    """Deduct every line and change status in one transaction, or roll back all."""
+    """Deduct all prescription quantities and mark it dispensed in one transaction."""
     prescription_id = require_positive_integer(prescription_id, "Prescription ID")
     with closing(connect(db_path)) as connection, connection:
-        # Acquire SQLite's write reservation before reading the current status.
+        # Reserve SQLite's writer before checking status or changing stock.
         connection.execute("BEGIN IMMEDIATE")
         prescription = connection.execute(
             "SELECT branch_id, prescriber_code, status FROM prescriptions WHERE id = ?",
@@ -110,38 +113,45 @@ def dispense_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH
         ).fetchone()
         if prescription is None:
             raise PharmacyError(f"Prescription {prescription_id} does not exist.")
-        if prescription["status"] == "Dispensed":
-            raise PharmacyError(f"Prescription {prescription_id} was already dispensed.")
-        if prescription["status"] == "Cancelled":
-            raise PharmacyError(f"Prescription {prescription_id} is cancelled and cannot be dispensed.")
+        if prescription["status"] != "Pending":
+            raise PharmacyError(
+                f"Prescription {prescription_id} is {prescription['status'].lower()} "
+                "and cannot be dispensed."
+            )
 
         lines = connection.execute(
-            """SELECT m.code, m.name, m.unit_price_minor, m.reorder_level,
-                      m.medicine_type, l.quantity
-               FROM prescription_lines AS l
-               JOIN medicines AS m ON m.code = l.medicine_code
-               WHERE l.prescription_id = ? ORDER BY m.code""",
+            """
+            SELECT m.code, m.name, m.unit_price_minor, m.reorder_level,
+                   m.medicine_type, p.quantity
+            FROM prescription_lines AS p
+            JOIN medicines AS m ON m.code = p.medicine_code
+            WHERE p.prescription_id = ?
+            ORDER BY p.medicine_code
+            """,
             (prescription_id,),
         ).fetchall()
         if not lines:
-            raise PharmacyError("The prescription has no medicine lines.")
+            raise PharmacyError(f"Prescription {prescription_id} has no medicine lines.")
 
-        # The same call dispatches to the ordinary or controlled implementation.
         medicines = [medicine_from_row(line) for line in lines]
         if any(medicine.requires_authorized_prescriber() for medicine in medicines):
-            approved = connection.execute(
+            approved_prescriber = connection.execute(
                 "SELECT 1 FROM prescribers WHERE code = ?", (prescription["prescriber_code"],)
             ).fetchone()
-            if approved is None:
-                raise PharmacyError("Controlled medicines require a prescriber code on the allow-list.")
-            
-            branch_id = prescription["branch_id"]
+            if approved_prescriber is None:
+                raise PharmacyError(
+                    "Controlled medicines require a prescriber on the simulated allow-list."
+                )
+
+        branch_id = prescription["branch_id"]
         for line in lines:
             code = line["code"]
             quantity = line["quantity"]
             result = connection.execute(
-                """UPDATE stock SET quantity = quantity - ?
-                   WHERE branch_id = ? AND medicine_code = ? AND quantity >= ?""",
+                """
+                UPDATE stock SET quantity = quantity - ?
+                WHERE branch_id = ? AND medicine_code = ? AND quantity >= ?
+                """,
                 (quantity, branch_id, code, quantity),
             )
             if result.rowcount == 0:
@@ -150,7 +160,7 @@ def dispense_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH
                     (branch_id, code),
                 ).fetchone()
                 available = stock["quantity"] if stock else 0
-                # Let this escape the connection context to roll back earlier lines.
+                # This exception rolls back earlier lines through the connection context manager.
                 raise PharmacyError(
                     f"Insufficient stock for {code} at this branch. "
                     f"Need {quantity}, available {available}."
@@ -159,10 +169,10 @@ def dispense_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH
         connection.execute(
             "UPDATE prescriptions SET status = 'Dispensed' WHERE id = ?", (prescription_id,)
         )
-        
-        
+
+
 def cancel_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH) -> None:
-    """Cancel a pending prescription without changing inventory."""
+    """Cancel a pending prescription in the same writer reservation as its check."""
     prescription_id = require_positive_integer(prescription_id, "Prescription ID")
     with closing(connect(db_path)) as connection, connection:
         connection.execute("BEGIN IMMEDIATE")
@@ -178,57 +188,45 @@ def cancel_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH) 
         )
 
 
-def list_prescribers(*, db_path: str | Path = DB_PATH) -> list[Prescriber]:
-    """Return the simulated allow-list for display in the application."""
-    with closing(connect(db_path)) as connection:
-        rows = connection.execute(
-            "SELECT code, name FROM prescribers ORDER BY name COLLATE NOCASE, code"
-        ).fetchall()
-    return [Prescriber(**row) for row in rows]
-
-
-def list_prescriptions(*, db_path: str | Path = DB_PATH) -> list[Prescription]:
-    """Return pending, dispensed, and cancelled records, newest first."""
-    with closing(connect(db_path)) as connection:
-        rows = connection.execute(
-            """SELECT id, branch_id, patient_id, prescriber_code, status
-               FROM prescriptions ORDER BY id DESC"""
-        ).fetchall()
-    return [Prescription(**row) for row in rows]
-
-def cancel_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH) -> None:
-    """Cancel a pending prescription without changing inventory."""
+def list_prescription_lines(
+    prescription_id: int, *, db_path: str | Path = DB_PATH
+) -> list[PrescriptionLine]:
+    """List the normalized medicine quantities stored in one prescription."""
     prescription_id = require_positive_integer(prescription_id, "Prescription ID")
-    with closing(connect(db_path)) as connection, connection:
-        connection.execute("BEGIN IMMEDIATE")
-        prescription = connection.execute(
-            "SELECT status FROM prescriptions WHERE id = ?", (prescription_id,)
-        ).fetchone()
-        if prescription is None:
+    with closing(connect(db_path)) as connection:
+        if connection.execute(
+            "SELECT 1 FROM prescriptions WHERE id = ?", (prescription_id,)
+        ).fetchone() is None:
             raise PharmacyError(f"Prescription {prescription_id} does not exist.")
-        if prescription["status"] != "Pending":
-            raise PharmacyError("Only pending prescriptions can be cancelled.")
-        connection.execute(
-            "UPDATE prescriptions SET status = 'Cancelled' WHERE id = ?", (prescription_id,)
-        )
-
-
+        rows = connection.execute(
+            """SELECT medicine_code, quantity FROM prescription_lines
+               WHERE prescription_id = ? ORDER BY medicine_code""",
+            (prescription_id,),
+        ).fetchall()
+    return [PrescriptionLine(row["medicine_code"], row["quantity"]) for row in rows]
 
 
 def list_prescribers(*, db_path: str | Path = DB_PATH) -> list[Prescriber]:
-    """Return the simulated allow-list for display in the application."""
     with closing(connect(db_path)) as connection:
         rows = connection.execute(
             "SELECT code, name FROM prescribers ORDER BY name COLLATE NOCASE, code"
-        ).fetchall()
-    return [Prescriber(**row) for row in rows]
+        )
+        return [Prescriber(code=row["code"], name=row["name"]) for row in rows]
 
 
 def list_prescriptions(*, db_path: str | Path = DB_PATH) -> list[Prescription]:
-    """Return pending, dispensed, and cancelled records, newest first."""
     with closing(connect(db_path)) as connection:
         rows = connection.execute(
-            """SELECT id, branch_id, patient_id, prescriber_code, status
+            """SELECT id, branch_id, prescriber_code, status, patient_id
                FROM prescriptions ORDER BY id DESC"""
-        ).fetchall()
-    return [Prescription(**row) for row in rows]
+        )
+        return [
+            Prescription(
+                id=row["id"],
+                branch_id=row["branch_id"],
+                prescriber_code=row["prescriber_code"],
+                status=row["status"],
+                patient_id=row["patient_id"],
+            )
+            for row in rows
+        ]

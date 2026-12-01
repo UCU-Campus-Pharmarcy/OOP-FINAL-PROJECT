@@ -123,6 +123,84 @@ class DatabaseTests(unittest.TestCase):
                 (self.cedar, "PAT-FICTIONAL", "UNLISTED", "Cancelled"),
             )
 
+    def test_optional_prescriber_uses_null_and_rejects_blank_storage(self):
+        with closing(connect(self.path)) as connection, connection:
+            connection.execute(
+                """INSERT INTO prescriptions (branch_id, patient_id, prescriber_code)
+                   VALUES (?, ?, ?)""",
+                (self.cedar, "PAT-OPTIONAL", None),
+            )
+            for invalid_code in ("", "   "):
+                with self.subTest(prescriber=invalid_code), self.assertRaises(sqlite3.IntegrityError):
+                    connection.execute(
+                        """INSERT INTO prescriptions (branch_id, patient_id, prescriber_code)
+                           VALUES (?, ?, ?)""",
+                        (self.cedar, "PAT-BLANK", invalid_code),
+                    )
+
+    def test_member4_headers_migrate_blank_prescribers_and_preserve_records(self):
+        receive_stock(self.lake, "MED001", 2, db_path=self.path)
+        with closing(connect(self.path)) as connection:
+            connection.execute("PRAGMA foreign_keys = OFF")
+            with connection:
+                connection.executescript(
+                    """BEGIN IMMEDIATE;
+                    CREATE TABLE prescriptions_member4 (
+                        id INTEGER PRIMARY KEY,
+                        branch_id INTEGER NOT NULL REFERENCES branches(id),
+                        prescriber_code TEXT NOT NULL DEFAULT '',
+                        status TEXT NOT NULL DEFAULT 'Pending'
+                            CHECK (status IN ('Pending', 'Dispensed', 'Cancelled')),
+                        patient_id TEXT NOT NULL DEFAULT 'FICTIONAL-LEGACY'
+                            CHECK (length(trim(patient_id)) > 0)
+                    );
+                    DROP TABLE prescriptions;
+                    ALTER TABLE prescriptions_member4 RENAME TO prescriptions;
+                    """
+                )
+                connection.executemany(
+                    """INSERT INTO prescriptions
+                           (id, branch_id, prescriber_code, status, patient_id)
+                       VALUES (?, ?, ?, ?, ?)""",
+                    [
+                        (7, self.cedar, "", "Pending", "PAT-KEEP-7"),
+                        (9, self.lake, "   ", "Cancelled", "PAT-KEEP-9"),
+                        (11, self.cedar, "DR001", "Dispensed", "PAT-KEEP-11"),
+                    ],
+                )
+                connection.executemany(
+                    """INSERT INTO prescription_lines (prescription_id, medicine_code, quantity)
+                       VALUES (?, ?, ?)""",
+                    [(7, "MED001", 2), (9, "MED001", 1), (11, "MED002", 1)],
+                )
+
+        initialize_database(self.path, seed=True)
+        initialize_database(self.path)
+
+        with closing(connect(self.path)) as connection:
+            records = connection.execute(
+                """SELECT id, branch_id, prescriber_code, status, patient_id
+                   FROM prescriptions ORDER BY id"""
+            ).fetchall()
+            self.assertEqual([tuple(row) for row in records], [
+                (7, self.cedar, None, "Pending", "PAT-KEEP-7"),
+                (9, self.lake, None, "Cancelled", "PAT-KEEP-9"),
+                (11, self.cedar, "DR001", "Dispensed", "PAT-KEEP-11"),
+            ])
+            lines = connection.execute(
+                """SELECT prescription_id, medicine_code, quantity
+                   FROM prescription_lines ORDER BY prescription_id"""
+            ).fetchall()
+            self.assertEqual([tuple(row) for row in lines], [
+                (7, "MED001", 2), (9, "MED001", 1), (11, "MED002", 1),
+            ])
+            columns = {row["name"]: row for row in connection.execute("PRAGMA table_info(prescriptions)")}
+            self.assertEqual(columns["prescriber_code"]["notnull"], 0)
+            self.assertEqual(connection.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+            self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
+
+        self.assertEqual(self.quantities(self.lake)["MED001"], 5)
+
 
 if __name__ == "__main__":
     unittest.main()

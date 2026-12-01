@@ -10,6 +10,7 @@ from db import MAX_SQLITE_INTEGER, PharmacyError, initialize_database
 from medicines import (
     ControlledMedicine,
     Medicine,
+    MedicineType,
     OrdinaryMedicine,
     get_medicine,
     list_medicines,
@@ -90,6 +91,18 @@ class MedicineTests(unittest.TestCase):
     def test_unknown_medicine_has_clear_error(self):
         with self.assertRaisesRegex(PharmacyError, "not registered"):
             get_medicine("UNKNOWN", db_path=self.path)
+
+    def test_medicine_type_enum_remains_string_compatible(self):
+        ordinary = register_medicine(
+            "ENUM-A", "Ordinary enum", "1", 0, MedicineType.ORDINARY, db_path=self.path
+        )
+        controlled = register_medicine(
+            "ENUM-B", "Controlled enum", "2", 0, MedicineType.CONTROLLED, db_path=self.path
+        )
+        self.assertIs(ordinary.medicine_type, MedicineType.ORDINARY)
+        self.assertIs(controlled.medicine_type, MedicineType.CONTROLLED)
+        self.assertEqual(controlled.medicine_type.value, "Controlled")
+        self.assertEqual(get_medicine("ENUM-A", db_path=self.path).medicine_type, "Ordinary")
 
 
 if __name__ == "__main__":

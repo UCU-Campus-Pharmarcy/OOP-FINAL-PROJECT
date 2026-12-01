@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from contextlib import closing
 from dataclasses import dataclass
 from decimal import Decimal
+from enum import StrEnum
 import re
 
 from db import (
@@ -16,6 +17,11 @@ from db import (
     require_positive_integer,
     require_text,
 )
+
+
+class MedicineType(StrEnum):
+    ORDINARY = "Ordinary"
+    CONTROLLED = "Controlled"
 
 
 @dataclass(frozen=True)
@@ -41,7 +47,7 @@ class Medicine(ABC):
 
     @property
     @abstractmethod
-    def medicine_type(self) -> str:
+    def medicine_type(self) -> MedicineType:
         """Return the discriminator stored by the persistence layer."""
 
     def requires_authorized_prescriber(self) -> bool:
@@ -52,15 +58,15 @@ class Medicine(ABC):
 @dataclass(frozen=True)
 class OrdinaryMedicine(Medicine):
     @property
-    def medicine_type(self) -> str:
-        return "Ordinary"
+    def medicine_type(self) -> MedicineType:
+        return MedicineType.ORDINARY
 
 
 @dataclass(frozen=True)
 class ControlledMedicine(Medicine):
     @property
-    def medicine_type(self) -> str:
-        return "Controlled"
+    def medicine_type(self) -> MedicineType:
+        return MedicineType.CONTROLLED
 
     def requires_authorized_prescriber(self) -> bool:
         """Override the policy used polymorphically by the dispensing service."""

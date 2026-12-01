@@ -2,6 +2,10 @@
 
 This Python application manages medicines, branch stock, fictional prescriptions, dispensing, and low-stock reports. It combines the five development branch histories with a shared service interface and a tkinter desktop application.
 
+## Presentation and code explanation
+
+The [presentation folder](presentation/README.md) contains the editable PowerPoint slides and an offline HTML guide explaining the Tkinter code. Download the HTML file and open it in a browser to use its search, source listings and presentation questions.
+
 ## Integrated components
 
 | Area | Files and entry points |

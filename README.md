@@ -10,7 +10,7 @@ This Python application manages medicines, branch stock, fictional prescriptions
 | Database and stock | `db.py`, `schema.sql`, and `stock.py` provide validated storage, migration, branch creation, receipt, and stock lookup. |
 | Prescriptions | `prescriptions.py` creates, lists, dispenses, and cancels prescriptions and lists their medicine lines. |
 | Desktop interface | `gui.py` connects eight callbacks and six tabs. `low_stock_view.py` embeds the reporting frame. |
-| Reports and verification | `low_stock.py` supplies the branch report. The combined suite in `tests/` contains 44 tests. |
+| Reports and verification | `low_stock.py` supplies the branch report. The combined suite in `tests/` contains 48 tests. |
 
 The medicine subclasses override their type and authorization policy. Dispensing reconstructs each medicine object and calls `requires_authorized_prescriber()` polymorphically before updating stock.
 
@@ -71,7 +71,7 @@ The combined suite covers medicine inheritance and validation, database constrai
 
 The integration includes the original histories of `member1-medicine`, `member2-database`, `MEMBER-3`, `member4-tkinter`, and `member-5-lowstock` through merge commits. Integration corrections aligned the validation helpers and medicine model, preserved the GUI prescription call, normalized module/test filenames, removed duplicated prescription definitions, added the missing line-list service, and fixed ordinary dispensing.
 
-The reporting branch contained empty implementation files at merge time. The integration retains the working low-stock service and view already used by the desktop application. Historical task logs describe their own dated snapshots and test counts.
+The integration includes the reporting branch's latest low-stock service, frame, and threshold tests. Historical task logs describe their own dated snapshots and test counts.
 
 Codex assisted with compatibility corrections, migration and concurrency checks, documentation, and integration. The member development commits retain their original authors and dates.
 

@@ -53,6 +53,22 @@ class PrescriptionTests(unittest.TestCase):
         record = list_prescriptions(db_path=self.path)[0]
         self.assertEqual((record.patient_id, record.prescriber_code), ("PAT-TEST-001", "DR001"))
 
+    def test_seeded_allow_list_is_checked_and_saved_at_dispense(self):
+        self.assertEqual({item.code for item in list_prescribers(db_path=self.path)},
+                         {"DR001", "DR002", "DR003"})
+        prescription_id = self.create([("MED002", 1)])
+        with self.assertRaisesRegex(PharmacyError, "authorised prescriber"):
+            dispense_prescription(prescription_id, prescriber_code="NOT-APPROVED", db_path=self.path)
+        self.assertEqual(self.status(prescription_id), "Pending")
+        self.assertIsNone(list_prescriptions(db_path=self.path)[0].prescriber_code)
+        self.assertEqual(self.quantities(self.cedar)["MED002"], 12)
+        dispense_prescription(prescription_id, prescriber_code="dr003", db_path=self.path)
+        record = next(item for item in list_prescriptions(db_path=self.path)
+                      if item.id == prescription_id)
+        self.assertEqual((record.status, record.prescriber_code),
+                         ("Dispensed", "DR003"))
+        self.assertEqual(self.quantities(self.cedar)["MED002"], 11)
+
     def test_second_line_failure_rolls_back_and_retry_can_succeed(self):
         prescription_id = self.create([("MED001", 2), ("MED002", 13)], "DR001")
         with self.assertRaisesRegex(PharmacyError, "Insufficient stock for MED002"):

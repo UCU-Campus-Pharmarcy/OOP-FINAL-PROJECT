@@ -1,5 +1,7 @@
 # Testing and reproducible evidence
 
+The prescriber-code update adds a dispensing pop-up and three seeded approved codes. Its [recorded run](evidence/prescriber-code-tests.txt) passes **64 tests with zero skips**, including the wrong-code rollback, pop-up cancellation and accepted-code paths. The [new source manifest](evidence/prescriber-code-verification.json) identifies the tested files. The 62-test output and source-hash manifest below remain the earlier 2 December snapshot.
+
 ## Verified local source
 
 On 2 December 2026 at 13:21 East Africa Time, the current local working copy passed **62 automated tests with zero skips**. The environment was Python 3.11.9, SQLite 3.45.1 and Windows. This includes nine real-widget Tkinter tests with withdrawn windows and mocked message dialogs. These are automated interaction checks, rather than a record of a student's live demonstration.

@@ -42,7 +42,7 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual(len(list_branches(db_path=self.path)), 2)
         with closing(connect(self.path)) as connection:
             self.assertEqual(connection.execute("SELECT count(*) FROM medicines").fetchone()[0], 2)
-            self.assertEqual(connection.execute("SELECT count(*) FROM prescribers").fetchone()[0], 1)
+            self.assertEqual(connection.execute("SELECT count(*) FROM prescribers").fetchone()[0], 3)
 
     def test_branch_names_are_trimmed_unique_and_case_insensitive(self):
         branch = create_branch("  East Test  ", db_path=self.path)

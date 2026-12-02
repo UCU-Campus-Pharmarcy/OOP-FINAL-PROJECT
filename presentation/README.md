@@ -1,8 +1,8 @@
 # Project presentation and Tkinter code guide
 
-- [Current PowerPoint presentation](Campus%20Pharmacy%20Project%20Presentation%20-%20Merge%20Ready.pptx): 12 editable slides with speaker notes covering the current desktop workspaces, cancellation, atomic dispensing, 62-test result, report and five members' responsibility plan. It describes the source verified on 2 December 2026.
+- [PowerPoint presentation](Campus%20Pharmacy%20Project%20Presentation%20-%20Merge%20Ready.pptx): 12 editable slides with speaker notes for the earlier 62-test source snapshot. The later controlled-dispensing code pop-up and 64-test result are documented in the README and testing record; update the slides before final presentation.
 - [Earlier integrated presentation](Campus%20Pharmacy%20Project%20Presentation.pptx): historical 1 December version for the earlier 48-test integration.
-- [Tkinter code guide](tkinter-code-guide.html): open it in a browser. This offline guide now explains the current local `PharmacyApp`, sidebar workspaces, cancellation controls, professional feedback and explicit transaction handling, with searchable topics and exact numbered source.
+- [Tkinter code guide](tkinter-code-guide.html): open it in a browser. This offline guide explains the earlier 62-test `PharmacyApp` snapshot, with searchable topics and numbered source. The prescriber pop-up is newer than this guide.
 
 The current deck follows the local `ui/desktop-refresh` working copy and the verification recorded in [the source manifest](../docs/evidence/verification.json). The earlier deck remains available for historical comparison.
 

@@ -4,12 +4,14 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import sqlite3
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 
 from db import DB_PATH, initialize_database
 from low_stock_view import LowStockView
-from medicines import list_medicines, register_medicine
-from prescriptions import cancel_prescription, create_prescription, dispense_prescription, list_prescriptions
+from medicines import get_medicine, list_medicines, register_medicine
+from prescriptions import (PrescriberAuthorizationError, cancel_prescription,
+                           create_prescription, dispense_prescription,
+                           list_prescription_lines, list_prescriptions)
 from stock import create_branch, list_branches, list_stock, receive_stock
 from ui_theme import COLORS, configure_styles
 
@@ -81,7 +83,7 @@ class PharmacyApp:
         sidebar.columnconfigure(0, weight=1)
         sidebar.rowconfigure(3, weight=1)
         brand = tk.Frame(sidebar, background=COLORS["navy"])
-        brand.grid(row=0, column=0, sticky="ew", padx=22, pady=(28, 35))
+        brand.grid(row=0, column=0, sticky="ew", padx=22, pady=(22, 20))
         tk.Label(brand, text="+", background=COLORS["teal"], foreground="white",
                  font=("Segoe UI", 24, "bold"), width=2).pack(anchor="w", pady=(0, 14))
         tk.Label(brand, text="Campus\nPharmacy", background=COLORS["navy"], foreground="white",
@@ -93,7 +95,7 @@ class PharmacyApp:
         for number, (key, title, _) in enumerate(self.PAGES, 1):
             button = tk.Button(
                 navigation, text=f"{number:02}    {title}", anchor="w", relief="flat", borderwidth=0,
-                padx=12, pady=13, background=COLORS["navy"], foreground="#C3D2DA",
+                padx=12, pady=9, background=COLORS["navy"], foreground="#C3D2DA",
                 activebackground="#214856", activeforeground="white", cursor="hand2",
                 highlightthickness=1, highlightbackground=COLORS["navy"], highlightcolor="#72C9C0",
                 font=("Segoe UI", 10), command=lambda page=key: self.show_page(page),
@@ -302,9 +304,8 @@ class PharmacyApp:
         self.prescription_patient_entry = self._field(identity, "Fictional patient ID", 0)
         self.prescription_patient_entry.master.grid_configure(padx=(0, 10))
         self.prescription_branch_combo = self._field(identity, "Branch", 0, 1, combo=True)
-        self.prescription_prescriber_entry = self._field(form, "Prescriber code (if required)", 2)
         line = ttk.Frame(form, style="Card.TFrame")
-        line.grid(row=3, sticky="ew")
+        line.grid(row=2, sticky="ew")
         line.columnconfigure(0, weight=3)
         line.columnconfigure(1, weight=1)
         self.prescription_medicine_combo = self._field(line, "Medicine code", 0, combo=True)
@@ -312,9 +313,9 @@ class PharmacyApp:
         self.prescription_quantity_entry = self._field(line, "Quantity", 0, 1)
         self.prescription_quantity_entry.configure(width=6)
         ttk.Button(form, text="+  Add line", style="Secondary.TButton",
-                   command=self.handle_add_line).grid(row=4, sticky="ew")
-        ttk.Label(form, text="Controlled medicines need an authorised prescriber at dispensing.",
-                  style="Muted.TLabel", wraplength=290).grid(row=5, sticky="w", pady=(12, 0))
+                   command=self.handle_add_line).grid(row=3, sticky="ew")
+        ttk.Label(form, text="Controlled medicines ask for an approved prescriber code when dispensing.",
+                  style="Muted.TLabel", wraplength=290).grid(row=4, sticky="w", pady=(12, 0))
         card = self._card(page)
         card.grid(row=0, column=1, sticky="nsew")
         card.columnconfigure(0, weight=1)
@@ -594,7 +595,7 @@ class PharmacyApp:
             return
         try:
             prescription_id = create_prescription(self.branch_ids[branch_name],
-                self.prescription_prescriber_entry.get().strip(), list(self.draft_lines),
+                None, list(self.draft_lines),
                 patient_id=patient_id, db_path=self.db_path)
         except ValueError as error:
             self._error("Prescription not saved", str(error))
@@ -605,7 +606,6 @@ class PharmacyApp:
         self.draft_lines.clear()
         self._render_draft()
         self.prescription_patient_entry.delete(0, tk.END)
-        self.prescription_prescriber_entry.delete(0, tk.END)
         self.refresh_all()
         self.dispense_tree.selection_set(str(prescription_id))
         self._notify(f"Prescription #{prescription_id} saved as Pending. Open Dispense to complete it.")
@@ -641,7 +641,21 @@ class PharmacyApp:
             return
         prescription_id = int(selected[0])
         try:
-            dispense_prescription(prescription_id, db_path=self.db_path)
+            lines = list_prescription_lines(prescription_id, db_path=self.db_path)
+            controlled = any(get_medicine(line.medicine_code, db_path=self.db_path)
+                             .requires_authorized_prescriber() for line in lines)
+            code = None
+            if controlled:
+                code = simpledialog.askstring(
+                    "Campus Pharmacy | Approved prescriber",
+                    "Enter the approved prescriber code to dispense this controlled medicine:",
+                    parent=self.root,
+                )
+                if code is None:
+                    return
+            dispense_prescription(prescription_id, prescriber_code=code, db_path=self.db_path)
+        except PrescriberAuthorizationError as error:
+            self._error("Prescriber authorisation failed", str(error))
         except ValueError as error:
             self._error("Prescription not dispensed", str(error))
         except sqlite3.Error:

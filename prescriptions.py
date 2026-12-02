@@ -17,6 +17,10 @@ from medicines import medicine_from_row
 LEGACY_PATIENT_ID = "FICTIONAL-LEGACY"
 
 
+class PrescriberAuthorizationError(PharmacyError):
+    """A controlled prescription lacks a currently approved prescriber code."""
+
+
 @dataclass(frozen=True)
 class Prescriber:
     code: str
@@ -101,7 +105,10 @@ def create_prescription(
     return prescription_id
 
 
-def dispense_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH) -> None:
+def dispense_prescription(
+    prescription_id: int, *, prescriber_code: str | None = None,
+    db_path: str | Path = DB_PATH,
+) -> None:
     """Commit all stock deductions and Pending -> Dispensed together, or roll back.
 
     This function owns the transaction. The GUI reports success only after it
@@ -145,14 +152,25 @@ def dispense_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH
 
             # 2. Validate the controlled-medicine policy before deducting stock.
             medicines = [medicine_from_row(line) for line in lines]
-            if any(medicine.requires_authorized_prescriber() for medicine in medicines):
+            needs_approval = any(medicine.requires_authorized_prescriber() for medicine in medicines)
+            if needs_approval:
+                if prescriber_code is not None:
+                    if not isinstance(prescriber_code, str):
+                        raise PrescriberAuthorizationError(
+                            "Enter an approved prescriber code to dispense controlled medicines. "
+                            "No stock or prescription status was changed."
+                        )
+                    approved_code = prescriber_code.strip().upper()
+                else:
+                    approved_code = prescription["prescriber_code"]
                 approved_prescriber = connection.execute(
-                    "SELECT 1 FROM prescribers WHERE code = ?", (prescription["prescriber_code"],)
+                    "SELECT 1 FROM prescribers WHERE code = ?", (approved_code,)
                 ).fetchone()
                 if approved_prescriber is None:
-                    raise PharmacyError(
-                        "An authorised prescriber is required to dispense controlled medicines. "
-                        "Verify the prescription's prescriber code against the approved prescriber list before continuing."
+                    raise PrescriberAuthorizationError(
+                        "An authorised prescriber is required for controlled medicines. "
+                        "The entered code was not recognised on the approved list. "
+                        "Check the code and try again. No stock or prescription status was changed."
                     )
 
             # 3. Deduct each line on THIS connection. The quantity condition
@@ -178,10 +196,17 @@ def dispense_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH
                     )
 
             # 4. Save the status on the SAME connection, within the same transaction.
-            result = connection.execute(
-                "UPDATE prescriptions SET status = 'Dispensed' WHERE id = ? AND status = 'Pending'",
-                (prescription_id,),
-            )
+            if needs_approval:
+                result = connection.execute(
+                    """UPDATE prescriptions SET status = 'Dispensed', prescriber_code = ?
+                       WHERE id = ? AND status = 'Pending'""",
+                    (approved_code, prescription_id),
+                )
+            else:
+                result = connection.execute(
+                    "UPDATE prescriptions SET status = 'Dispensed' WHERE id = ? AND status = 'Pending'",
+                    (prescription_id,),
+                )
             if result.rowcount != 1:
                 raise PharmacyError(
                     f"Prescription {prescription_id} could not be marked as dispensed. "

@@ -49,6 +49,9 @@ class PharmacyGuiTests(unittest.TestCase):
         self.askyesno = self.enterContext(
             patch.object(self.gui.messagebox, "askyesno", return_value=True)
         )
+        self.askstring = self.enterContext(
+            patch.object(self.gui.simpledialog, "askstring", return_value="DR001")
+        )
         self.app = self.gui.PharmacyApp(self.root, db_path=self.db_path)
         self.root.update_idletasks()
 
@@ -67,9 +70,11 @@ class PharmacyGuiTests(unittest.TestCase):
                 receive_stock(branch_id, "MED-A", 9, db_path=self.db_path)
                 receive_stock(branch_id, "MED-B", 5, db_path=self.db_path)
         with closing(connect(self.db_path)) as connection, connection:
-            connection.execute(
+            connection.executemany(
                 "INSERT INTO prescribers (code, name) VALUES (?, ?)",
-                ("DR001", "Fictional Prescriber"),
+                [("DR001", "DR.CHEMO"),
+                 ("DR002", "DR.MUTAGAMBA"),
+                 ("DR003", "DR.KIRABO WAGAGAI")],
             )
         self.app.refresh_all()
         return alpha, zulu
@@ -115,6 +120,39 @@ class PharmacyGuiTests(unittest.TestCase):
         self.app.handle_receive_stock()
         self.showerror.assert_called_once()
         self.assertEqual(self.stock_rows(), [])
+
+    def test_controlled_prompt_uses_seeded_allow_list(self):
+        alpha, _ = self.make_inventory()
+        self.app.show_page("prescription")
+        self.fill(self.app.prescription_patient_entry, "TEST-ISSUED")
+        self.app.prescription_branch_combo.set(alpha.name)
+        self.add_line("MED-B", 1)
+        self.app.handle_save_prescription()
+        prescription_id = list_prescriptions(db_path=self.db_path)[0].id
+        self.select_prescription(prescription_id)
+        self.askstring.return_value = None
+        before = self.stock_rows()
+        self.app.handle_dispense()
+        self.assertEqual(self.stock_rows(), before)
+        self.assertEqual(list_prescriptions(db_path=self.db_path)[0].status, "Pending")
+        self.askstring.return_value = "BAD-CODE"
+        self.app.handle_dispense()
+        self.assertIn("Prescriber authorisation failed", self.showerror.call_args.args[0])
+        self.assertIn("not recognised", self.showerror.call_args.args[1])
+        self.assertEqual(self.stock_rows(), before)
+        self.assertEqual(list_prescriptions(db_path=self.db_path)[0].status, "Pending")
+        self.askstring.return_value = "DR002"
+        self.app.handle_dispense()
+        self.assertEqual(list_prescriptions(db_path=self.db_path)[0].prescriber_code, "DR002")
+        self.assertEqual(list_prescriptions(db_path=self.db_path)[0].status, "Dispensed")
+        prompt_count = self.askstring.call_count
+        ordinary = create_prescription(alpha.id, None, [("MED-A", 1)],
+                                       patient_id="TEST-ORDINARY", db_path=self.db_path)
+        self.app.refresh_all()
+        self.select_prescription(ordinary)
+        self.app.handle_dispense()
+        self.assertEqual(self.askstring.call_count, prompt_count)
+        self.assertEqual(list_prescriptions(db_path=self.db_path)[0].status, "Dispensed")
 
     def test_registration_and_receipts_use_actual_branch_ids(self):
         self.fill(self.app.medicine_code_entry, " med-a ")
@@ -176,7 +214,6 @@ class PharmacyGuiTests(unittest.TestCase):
         alpha, zulu = self.make_inventory()
         self.app.show_page("prescription")
         self.fill(self.app.prescription_patient_entry, " TEST-GUI-001 ")
-        self.fill(self.app.prescription_prescriber_entry, " dr001 ")
         self.app.prescription_branch_combo.set(alpha.name)
         self.add_line("MED-A", 2)
         self.add_line("MED-B", 1)
@@ -186,7 +223,7 @@ class PharmacyGuiTests(unittest.TestCase):
         self.assertEqual(self.app.prescription_lines_list.get_children(), ())
         record = list_prescriptions(db_path=self.db_path)[0]
         self.assertEqual((record.patient_id, record.branch_id, record.prescriber_code, record.status),
-                         ("TEST-GUI-001", alpha.id, "DR001", "Pending"))
+                         ("TEST-GUI-001", alpha.id, None, "Pending"))
         self.assertEqual(
             [(line.medicine_code, line.quantity)
              for line in list_prescription_lines(record.id, db_path=self.db_path)],
@@ -195,7 +232,9 @@ class PharmacyGuiTests(unittest.TestCase):
 
         self.select_prescription(record.id)
         self.app.handle_dispense()
+        self.askstring.assert_called_once()
         self.assertEqual(self.app.dispense_tree.set(str(record.id), "status"), "Dispensed")
+        self.assertEqual(list_prescriptions(db_path=self.db_path)[0].prescriber_code, "DR001")
         expected = [(zulu.id, "MED-A", 9), (zulu.id, "MED-B", 5),
                     (alpha.id, "MED-A", 7), (alpha.id, "MED-B", 4)]
         self.assertEqual(self.stock_rows(), expected)
@@ -218,6 +257,7 @@ class PharmacyGuiTests(unittest.TestCase):
         before = self.stock_rows()
         for prescription_id in (unauthorized, insufficient):
             with self.subTest(prescription_id=prescription_id):
+                self.askstring.return_value = "UNKNOWN" if prescription_id == unauthorized else "DR001"
                 self.showerror.reset_mock()
                 self.select_prescription(prescription_id)
                 self.app.handle_dispense()

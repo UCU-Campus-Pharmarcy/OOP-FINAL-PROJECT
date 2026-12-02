@@ -76,10 +76,12 @@ def _seed_database(connection: sqlite3.Connection) -> None:
         "INSERT INTO branches (name) VALUES (?) ON CONFLICT (name) DO NOTHING",
         [("Cedar Campus",), ("Lake Campus",)],
     )
-    connection.execute(
+    connection.executemany(
         """INSERT INTO prescribers (code, name) VALUES (?, ?)
            ON CONFLICT (code) DO NOTHING""",
-        ("DR001", "Dr. Example"),
+        [("DR001", "DR.CHEMO"),
+         ("DR002", "DR.MUTAGAMBA"),
+         ("DR003", "DR.KIRABO WAGAGAI")],
     )
     connection.executemany(
         """

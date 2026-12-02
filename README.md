@@ -1,6 +1,6 @@
 # CSC2105 Campus Pharmacy System
 
-This Python application manages medicines, branch stock, fictional prescriptions, dispensing, and low-stock reports. It combines the five development branch histories with a shared service interface and a tkinter desktop application.
+This Python application manages medicines, branch stock, fictional approved prescribers, prescriptions, dispensing, and low-stock reports. It combines the five development branch histories with a shared service interface and a tkinter desktop application.
 
 ## Design, code explanation and verification
 
@@ -19,6 +19,7 @@ The guide and design describe the source verified on 2 December 2026. [Verificat
 | Medicine model | `medicines.py` defines abstract `Medicine`, `OrdinaryMedicine`, `ControlledMedicine`, registration, and row reconstruction. |
 | Database and stock | `db.py`, `schema.sql`, and `stock.py` provide validated storage, migration, branch creation, receipt, and stock lookup. |
 | Prescriptions | `prescriptions.py` creates, lists, dispenses, and cancels prescriptions and lists their medicine lines. |
+| Prescriber allow-list | `db.py` seeds three approved demonstration codes; `prescriptions.py` checks current membership during controlled dispensing. |
 | Desktop interface | `gui.py` defines `PharmacyApp`, with six workspaces, shared styles in `ui_theme.py`, and dispensing/cancellation controls. `low_stock_view.py` embeds the reporting frame. |
 | Reports and verification | `low_stock.py` supplies the branch report. The combined suite in `tests/` includes service, database and real-widget workflow checks. |
 
@@ -33,13 +34,13 @@ register_medicine(code, name, unit_price, reorder_level, medicine_type)
 create_branch(name)
 receive_stock(branch_id, medicine_code, quantity)
 create_prescription(branch_id, prescriber_code, lines, patient_id="TEST-P001")
-dispense_prescription(prescription_id)
+dispense_prescription(prescription_id, prescriber_code=issued_code)
 cancel_prescription(prescription_id)
 list_prescription_lines(prescription_id)
 list_low_stock(branch_id)
 ```
 
-Use keyword arguments when passing patient and prescriber identifiers. The second positional argument to `create_prescription` is the prescriber code, preserving the existing GUI contract. Blank prescribers normalize to `None`; controlled medicines require membership in the simulated allow-list at dispensing time. Older callers that omit `patient_id` receive the documented fictional legacy identifier.
+Use keyword arguments when passing patient and prescriber identifiers. The second positional argument to `create_prescription` remains available for older callers; the current GUI saves prescriptions without a prescriber code and asks for one when dispensing controlled medicines. The entered code is checked against the current SQLite allow-list and saved with the successful dispensing transaction. Older callers that omit `patient_id` receive the documented fictional legacy identifier.
 
 Each service also accepts keyword-only `db_path` for isolated tests. The desktop app uses the default database file. The Dispense workspace provides **Dispense selected** and **Cancel selected** actions; both require a Pending prescription. Cancellation asks for confirmation before saving.
 
@@ -69,11 +70,11 @@ py -3.11 gui.py
 
 The first command creates or upgrades `pharmacy.db`; `schema.sql` must remain beside `db.py`. The seed command is optional. Starting the app also initializes the schema, so an unseeded database is a supported starting point.
 
-Use the Medicines, Branches, Receive stock, New prescription, Dispense, and Low-stock report workspaces to complete the pharmacy workflow. Use fictional patient IDs when creating prescriptions. On platforms without the Windows launcher, replace `py -3.11` with the appropriate Python 3.11+ command, such as `python`.
+Use the Medicines, Branches, Receive stock, New prescription, Dispense, and Low-stock report workspaces to complete the pharmacy workflow. Use fictional patient IDs and simulated prescriber codes. On platforms without the Windows launcher, replace `py -3.11` with the appropriate Python 3.11+ command, such as `python`.
 
 On a fresh seeded database, Cedar Campus holds MED001 at 24 and MED002 at 12; Lake Campus holds them at 3 and 8. Re-running the seed command inserts missing samples and preserves existing balances. It does not reset a demonstration already performed.
 
-The fictional sample prescriber code `DR001` authorizes controlled medicines. Ordinary medicines can be dispensed with a blank prescriber code.
+The seed command adds three approved demonstration records to the SQLite `prescribers` table: `DR001` for `DR.CHEMO`, `DR002` for `DR.MUTAGAMBA`, and `DR003` for `DR.KIRABO WAGAGAI`. The GUI asks for a code when a controlled prescription is dispensed. It does not show a Prescribers workspace. Ordinary medicines need no code. Seeding adds missing rows without deleting other saved prescribers.
 
 Existing compatible databases are upgraded when the application starts. Older prescription records without patient IDs receive fictional identifiers such as `FICTIONAL-LEGACY-1`. The medicine migration replaces the earlier zero-permitting price constraint with a strictly positive price constraint while preserving records and their links. If invalid legacy prices exist, setup stops for review without changing those records. Re-running initialization does not reset data.
 
@@ -89,7 +90,7 @@ py -3.11 -B -m unittest discover -s tests -v
 
 The combined suite covers medicine inheritance and validation, database constraints, branch stock, prescription state changes, simultaneous dispensing, low-stock thresholds, persistence, migration rollback, GUI drafts and cancellation confirmation. A fault-injection test also makes the final prescription status update fail after both stock deductions, then verifies that all deductions are rolled back and a later retry can succeed.
 
-The [recorded local run](docs/evidence/automated-tests.txt) passed 62 tests with zero skips on 2 December 2026. See [TESTING.md](docs/TESTING.md) for the test environment, source manifest, requirement coverage and ten separate agent-operated desktop checks. The nine real-widget GUI tests use withdrawn windows and mocked dialogs. Individual oral defence remains separate.
+The [current recorded run](docs/evidence/prescriber-code-tests.txt) passed 64 tests with zero skips; its [source manifest](docs/evidence/prescriber-code-verification.json) identifies the tested files. The earlier [62-test snapshot](docs/evidence/automated-tests.txt) remains historical. See [TESTING.md](docs/TESTING.md) for coverage and ten earlier agent-operated desktop checks. Individual oral defence remains separate.
 
 ## Atomic dispensing and status transitions
 
@@ -148,9 +149,9 @@ Use unused medicine codes and branch names so earlier demonstrations do not affe
 2. Create a branch using an unused name and verify that repeating the name is rejected.
 3. Receive 5 units of the new medicine at that branch. Check that quantities 0, -1, and 2.5 are rejected.
 4. Open Low Stock and select the branch. The medicine appears at quantity 5. Receive 1 more unit and return to Low Stock. It is now above the threshold and disappears from the list.
-5. At a branch with enough stock, create a prescription with a fictional patient ID and two medicine lines. Use the seeded prescriber DR001 when including controlled MED002. Dispense it and check the Dispensed status.
+5. At a branch with enough stock, create a prescription with a fictional patient ID and two medicine lines. When dispensing controlled MED002, enter `DR001` in the pop-up; check the Dispensed status.
 6. Select the same Dispensed prescription again and verify that Dispense selected and Cancel selected are disabled. Run `py -3.11 -B demo_atomic_dispensing.py` to observe the service rejecting a repeated request without deducting stock.
-7. Create a controlled-medicine prescription with prescriber BAD001. Dispensing produces an authorization error and the prescription stays Pending.
+7. Create another controlled-medicine prescription. Enter `BAD001` in the dispensing pop-up. An authorization error appears and the prescription stays Pending.
 8. Create a two-line prescription whose second medicine quantity exceeds available stock. Dispensing fails and the prescription stays Pending. The automated rollback test verifies that every stock deduction is rolled back.
 9. Restart the application and check that saved branches, medicines, prescription statuses, and low-stock results reload.
 10. Save another Pending prescription, select Cancel selected, decline once, then confirm. Declining retains Pending; confirming saves Cancelled without stock deduction. Both action buttons are disabled for the cancelled record.

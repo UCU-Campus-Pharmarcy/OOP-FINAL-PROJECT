@@ -1,6 +1,6 @@
 # Campus Pharmacy: requirements and implemented design
 
-Prepared with Codex assistance on 2 December 2026 from the current local project files. This is the Milestone One design package for the implemented application. It describes the working files, including local changes awaiting review; it does not claim that those changes are already committed, submitted or deployed.
+Prepared with Codex assistance from the project files. This is the Milestone One design package for the implemented application. The prescriber-code workflow was extended after the original 2 December verification snapshot; earlier evidence files retain their historical scope.
 
 ## 1. Problem, users and scope
 
@@ -8,7 +8,7 @@ A campus pharmacy needs one medicine catalogue shared by several dispensing bran
 
 The principal integrity problem is partial dispensing. If a prescription has several lines and a later line fails, saving an earlier deduction would leave both inventory and prescription status misleading. The design therefore places every deduction and the final status change in one SQLite transaction.
 
-The application supports a pharmacy operator using six desktop workspaces. An approved fictional prescriber is represented by an allow-list record, rather than a separate logged-in user. Ordinary and controlled medicines share catalogue data; controlled dispensing applies an additional authorization policy. Cancellation of a Pending prescription is included as an extension and never deducts stock.
+The application supports a pharmacy operator using six desktop workspaces. An approved prescriber is represented by a seeded allow-list record, rather than a separate logged-in user. Ordinary and controlled medicines share catalogue data; controlled dispensing applies an additional authorization policy. Cancellation of a Pending prescription is included as an extension and never deducts stock.
 
 The scope covers medicine registration and listing, branch creation, stock receipt and lookup, multi-line prescription creation, dispensing, cancellation, low-stock reporting, persistence, fictional seeds and compatible database initialization. It does not model a separate Patient class or patient table. `patient_id` is a required nonblank fictional identifier. The project does not prescribe a currency, so prices use exact two-decimal values without inventing a currency label.
 
@@ -46,7 +46,7 @@ The two class views together include all 13 application/domain classes. Framewor
 | FR04 | Receive a positive integer quantity into one existing branch/medicine pair. Return the new total, preserve other branches and reject a total exceeding SQLite's integer limit. |
 | FR05 | Build an in-memory prescription draft containing medicine/positive-integer-quantity pairs. Permit removing a selected draft line; a failed save must retain the draft. |
 | FR06 | Save a Pending prescription with an existing branch, nonblank fictional patient ID and at least one valid medicine line. Aggregate repeated normalized medicine codes. Saving the header and all lines succeeds together without deducting stock. |
-| FR07 | Require a currently allow-listed prescriber when any requested medicine's policy requires it. A blank or unlisted code is permitted for ordinary medicines and may be saved before controlled authorization is checked at dispensing. |
+| FR07 | Seed three approved demonstration prescriber codes. Prompt for a code when dispensing a controlled medicine and require current allow-list membership. A blank or unlisted code cannot authorize controlled dispensing; ordinary medicines do not require a code. |
 | FR08 | Dispense a Pending prescription at its selected branch. All guarded stock deductions and the Pending-to-Dispensed update must commit together. Any failed check, line update, status update or commit must enter rollback handling. |
 | FR09 | Reject repeat dispensing and transitions from Dispensed or Cancelled. Simultaneous requests must not deduct a prescription twice. |
 | FR10 | Cancel only a Pending prescription. Ask for confirmation in the desktop app. Confirmed cancellation commits Cancelled without changing stock; declining confirmation changes nothing. |
@@ -151,8 +151,8 @@ Prices are stored as integer minor units and exposed as `Decimal`; no float conv
 | `medicines` / Medicines | Code/name, price/reorder level, Ordinary/Controlled radio choices; Save medicine, Clear and catalogue search | `register_medicine`, `list_medicines`; validation feedback and refreshed catalogue. |
 | `branches` / Branches | Branch name; Create branch; view saved IDs/names | `create_branch`, `list_branches`; unique saved branch and refreshed choices. |
 | `stock` / Receive stock | Branch, medicine, quantity; Receive stock; view branch inventory | `receive_stock`, `list_stock`; updated selected-branch total and highlighted low rows. |
-| `prescription` / New prescription | Fictional patient, branch, optional prescriber, medicine/quantity; Add line, Remove line, Save prescription | Draft remains in `self.draft_lines`; `create_prescription(..., patient_id=..., db_path=...)` saves Pending and leaves stock intact. |
-| `dispense` / Dispense | Select saved record; Refresh; Dispense selected or Cancel selected | `list_prescriptions`, `dispense_prescription`, `cancel_prescription`; actions enabled for Pending, confirmation for cancel, refreshed saved status. |
+| `prescription` / New prescription | Fictional patient, branch, medicine/quantity; Add line, Remove line, Save prescription | Draft remains in `self.draft_lines`; the GUI saves Pending without a prescriber code and leaves stock intact. |
+| `dispense` / Dispense | Select saved record; Refresh; Dispense selected or Cancel selected | Controlled lines trigger a prescriber-code pop-up; the service checks membership and saves the accepted code with successful dispensing. Actions require Pending; cancellation asks for confirmation. |
 | `reports` / Low-stock report | Branch selector and Refresh report | `LowStockView` calls `list_branches` and `list_low_stock`; branch-specific report, count and empty/error states. |
 
 D4 shows the workflow. Creating catalogue/branch data precedes using those records; stock receipt precedes successful dispensing. A prescription can be saved before sufficient stock or controlled authorization exists. Replenishing stock can allow a failed Pending prescription to be retried.

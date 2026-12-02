@@ -1,0 +1,17 @@
+{
+  "verified_at": "2026-12-02T18:47:39.256903+03:00",
+  "source": "local prescriber-code update based on f410115",
+  "result": "PASS",
+  "tests_run": 64,
+  "skipped": 0,
+  "test_command": "python -B -m unittest discover -s tests -v",
+  "source_sha256": {
+    "db.py": "6468e3c1a29bf379b359b6387dca9566ca04b496efa4226cb424629d68344cc3",
+    "gui.py": "b8f8a3ca4ae76d3eb070d7758fe86e9ac55119aac9c2cee4a6866848327e01a5",
+    "prescriptions.py": "8c9c8c9f044e4c0519be98ac81a2980470a05b9546a01eb0365dc2eefd22d21a",
+    "schema.sql": "080680460f2b1a889712a82c1b1d6d86d17abb30e490e3fcad1b2d68e9bd8ac5",
+    "tests/test_database.py": "095de732cfd7fb8d553628df5678034d449bb7924e7e4b97c76eebb36d342da3",
+    "tests/test_gui.py": "07652ec92734aa6a1d7b7517b0f48c0e2e41dd144e5a0955e305b3fa55e63ed4",
+    "tests/test_prescriptions.py": "f9c0091ed32d4e8368c9223dfcecb81f724a4fc2d9e53f8ce178bf22d322fc0e"
+  }
+}

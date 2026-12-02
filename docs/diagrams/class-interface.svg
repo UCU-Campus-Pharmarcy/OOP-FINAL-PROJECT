@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1740" viewBox="0 0 1800 1740" role="img" aria-labelledby="class-interface-title class-interface-desc">
+<title id="class-interface-title">D2  Interface classes and service dependencies</title><desc id="class-interface-desc">PharmacyApp is an ordinary class using a Tk root, owning one LowStockView frame, and calling shared service modules. PharmacyError extends ValueError. LowStockView extends ttk.Frame. Service boxes are modules, not invented classes.</desc>
+<defs><marker id="class-interface-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#35566a"/></marker><marker id="class-interface-inherit" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto"><path d="M 0 0 L 14 7 L 0 14 z" fill="white" stroke="#35566a" stroke-width="1.5"/></marker><marker id="class-interface-diamond" viewBox="0 0 16 12" refX="1" refY="6" markerWidth="16" markerHeight="12" orient="auto"><path d="M 0 6 L 8 0 L 16 6 L 8 12 z" fill="#35566a"/></marker></defs><style>text{font-family:Arial,sans-serif;fill:#17354a}.title{font-size:30px;font-weight:700}.label{font-size:18px}.note{font-size:18px;fill:#415d70}.box-title{font-size:22px;font-weight:700}.code{font-family:Consolas,'Courier New',monospace;font-size:18px}.stereo{font-size:16px;fill:#415d70}.edge-label{font-size:17px;paint-order:stroke;stroke:white;stroke-width:7px;stroke-linejoin:round}.edge{fill:none;stroke:#35566a;stroke-width:2}.dashed{stroke-dasharray:8 6}</style>
+<rect width="1800" height="1740" fill="white"/>
+<text x="50" y="50" class="title" text-anchor="start">D2  Interface classes and service dependencies</text>
+<g class="node" data-node="tk.Tk" data-x="70" data-y="120" data-w="380" data-h="123"><rect x="70" y="120" width="380" height="123" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M70 194H450" stroke="#a5bac5" fill="none"/>
+<text x="86" y="150" class="box-title" text-anchor="start">tk.Tk</text>
+<text x="86" y="175" class="stereo" text-anchor="start">external framework class</text>
+<text x="86" y="222" class="code" text-anchor="start">root window / event loop</text>
+</g>
+<g class="node" data-node="ValueError" data-x="70" data-y="340" data-w="380" data-h="100"><rect x="70" y="340" width="380" height="100" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M70 414H450" stroke="#a5bac5" fill="none"/>
+<text x="86" y="370" class="box-title" text-anchor="start">ValueError</text>
+<text x="86" y="395" class="stereo" text-anchor="start">external built-in exception</text>
+</g>
+<g class="node" data-node="PharmacyError" data-x="70" data-y="540" data-w="380" data-h="123"><rect x="70" y="540" width="380" height="123" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M70 614H450" stroke="#a5bac5" fill="none"/>
+<text x="86" y="570" class="box-title" text-anchor="start">PharmacyError</text>
+<text x="86" y="595" class="stereo" text-anchor="start">db.py exception class</text>
+<text x="86" y="642" class="code" text-anchor="start">shared domain/input failure</text>
+</g>
+<path d="M260 540 V440" class="edge" marker-end="url(#class-interface-inherit)"/>
+<g class="node" data-node="ttk.Frame" data-x="1370" data-y="120" data-w="380" data-h="100"><rect x="1370" y="120" width="380" height="100" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M1370 194H1750" stroke="#a5bac5" fill="none"/>
+<text x="1386" y="150" class="box-title" text-anchor="start">ttk.Frame</text>
+<text x="1386" y="175" class="stereo" text-anchor="start">external framework class</text>
+</g>
+<g class="node" data-node="PharmacyApp" data-x="540" data-y="120" data-w="760" data-h="567"><rect x="540" y="120" width="760" height="567" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M540 194H1300" stroke="#a5bac5" fill="none"/>
+<text x="556" y="150" class="box-title" text-anchor="start">PharmacyApp</text>
+<text x="556" y="175" class="stereo" text-anchor="start">ordinary class, does not inherit tk.Tk</text>
+<text x="556" y="222" class="code" text-anchor="start">root: tk.Tk (supplied)</text>
+<text x="556" y="249" class="code" text-anchor="start">db_path: Path</text>
+<text x="556" y="276" class="code" text-anchor="start">draft_lines: list[tuple[str, int]]</text>
+<text x="556" y="303" class="code" text-anchor="start">branch_ids: dict[str, int]</text>
+<text x="556" y="330" class="code" text-anchor="start">medicines / branches / prescriptions</text>
+<text x="556" y="357" class="code" text-anchor="start">pages / nav_buttons / current_page</text>
+<text x="556" y="384" class="code" text-anchor="start">widgets, Tk variables and status</text>
+<path d="M540 395H1300" stroke="#d2dfe5" fill="none"/>
+<text x="556" y="423" class="code" text-anchor="start">__init__(root, *, db_path=DB_PATH)</text>
+<text x="556" y="450" class="code" text-anchor="start">show_page(key) / refresh_all()</text>
+<text x="556" y="477" class="code" text-anchor="start">refresh_stock_choices()</text>
+<text x="556" y="504" class="code" text-anchor="start">refresh_prescriptions()</text>
+<text x="556" y="531" class="code" text-anchor="start">handle_register() / handle_create_branch()</text>
+<text x="556" y="558" class="code" text-anchor="start">handle_receive_stock()</text>
+<text x="556" y="585" class="code" text-anchor="start">handle_add_line() / handle_remove_line()</text>
+<text x="556" y="612" class="code" text-anchor="start">handle_save_prescription()</text>
+<text x="556" y="639" class="code" text-anchor="start">handle_dispense()</text>
+<text x="556" y="666" class="code" text-anchor="start">handle_cancel_prescription()</text>
+</g>
+<g class="node" data-node="LowStockView" data-x="1370" data-y="340" data-w="380" data-h="378"><rect x="1370" y="340" width="380" height="378" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M1370 414H1750" stroke="#a5bac5" fill="none"/>
+<text x="1386" y="370" class="box-title" text-anchor="start">LowStockView</text>
+<text x="1386" y="395" class="stereo" text-anchor="start">ttk.Frame subclass</text>
+<text x="1386" y="442" class="code" text-anchor="start">db_path / branch_ids</text>
+<text x="1386" y="469" class="code" text-anchor="start">branch_selector / report</text>
+<text x="1386" y="496" class="code" text-anchor="start">row_count / status</text>
+<text x="1386" y="523" class="code" text-anchor="start">empty-state labels</text>
+<path d="M1370 534H1750" stroke="#d2dfe5" fill="none"/>
+<text x="1386" y="562" class="code" text-anchor="start">__init__(parent, *, db_path)</text>
+<text x="1386" y="589" class="code" text-anchor="start">_resize_text(event)</text>
+<text x="1386" y="616" class="code" text-anchor="start">_show_empty(title, message)</text>
+<text x="1386" y="643" class="code" text-anchor="start">refresh()</text>
+<text x="1386" y="670" class="code" text-anchor="start">_clear_report()</text>
+<text x="1386" y="697" class="code" text-anchor="start">_load_report(event=None)</text>
+</g>
+<path d="M1560 340 V220" class="edge" marker-end="url(#class-interface-inherit)"/>
+<path d="M540 210 H450" class="edge dashed" marker-end="url(#class-interface-arrow)"/>
+<text x="70" y="295" class="edge-label" text-anchor="start">uses supplied root</text>
+<path d="M1300 500 H1370" class="edge" marker-start="url(#class-interface-diamond)"/>
+<text x="1310" y="480" class="edge-label" text-anchor="start">1</text>
+<text x="1347" y="480" class="edge-label" text-anchor="start">1</text>
+<g class="node" data-node="ui_theme" data-x="70" data-y="830" data-w="380" data-h="150"><rect x="70" y="830" width="380" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M70 904H450" stroke="#a5bac5" fill="none"/>
+<text x="86" y="860" class="box-title" text-anchor="start">ui_theme.py</text>
+<text x="86" y="885" class="stereo" text-anchor="start">module, shared widget styles</text>
+<text x="86" y="932" class="code" text-anchor="start">COLORS</text>
+<text x="86" y="959" class="code" text-anchor="start">configure_styles(root)</text>
+</g>
+<path d="M540 590 H490 V900 H450" class="edge dashed" marker-end="url(#class-interface-arrow)"/>
+<g class="node" data-node="medicines" data-x="50" data-y="1100" data-w="400" data-h="204"><rect x="50" y="1100" width="400" height="204" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M50 1174H450" stroke="#a5bac5" fill="none"/>
+<text x="66" y="1130" class="box-title" text-anchor="start">medicines.py</text>
+<text x="66" y="1155" class="stereo" text-anchor="start">service module</text>
+<text x="66" y="1202" class="code" text-anchor="start">register_medicine()</text>
+<text x="66" y="1229" class="code" text-anchor="start">list_medicines()</text>
+<text x="66" y="1256" class="code" text-anchor="start">medicine_from_row()</text>
+<text x="66" y="1283" class="code" text-anchor="start">get_medicine()</text>
+</g>
+<g class="node" data-node="stock" data-x="490" data-y="1100" data-w="400" data-h="150"><rect x="490" y="1100" width="400" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M490 1174H890" stroke="#a5bac5" fill="none"/>
+<text x="506" y="1130" class="box-title" text-anchor="start">stock.py</text>
+<text x="506" y="1155" class="stereo" text-anchor="start">service module</text>
+<text x="506" y="1202" class="code" text-anchor="start">create_branch() / list_branches()</text>
+<text x="506" y="1229" class="code" text-anchor="start">receive_stock() / list_stock()</text>
+</g>
+<g class="node" data-node="prescriptions" data-x="930" data-y="1100" data-w="420" data-h="231"><rect x="930" y="1100" width="420" height="231" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M930 1174H1350" stroke="#a5bac5" fill="none"/>
+<text x="946" y="1130" class="box-title" text-anchor="start">prescriptions.py</text>
+<text x="946" y="1155" class="stereo" text-anchor="start">service module</text>
+<text x="946" y="1202" class="code" text-anchor="start">create_prescription()</text>
+<text x="946" y="1229" class="code" text-anchor="start">dispense_prescription()</text>
+<text x="946" y="1256" class="code" text-anchor="start">cancel_prescription()</text>
+<text x="946" y="1283" class="code" text-anchor="start">list_prescriptions()</text>
+<text x="946" y="1310" class="code" text-anchor="start">list_prescription_lines()</text>
+</g>
+<g class="node" data-node="low_stock" data-x="1390" data-y="1100" data-w="360" data-h="123"><rect x="1390" y="1100" width="360" height="123" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M1390 1174H1750" stroke="#a5bac5" fill="none"/>
+<text x="1406" y="1130" class="box-title" text-anchor="start">low_stock.py</text>
+<text x="1406" y="1155" class="stereo" text-anchor="start">service module</text>
+<text x="1406" y="1202" class="code" text-anchor="start">list_low_stock()</text>
+</g>
+<path d="M900 687 V1010 H250 V1100" class="edge dashed" marker-end="url(#class-interface-arrow)"/>
+<path d="M900 687 V1010 H690 V1100" class="edge dashed" marker-end="url(#class-interface-arrow)"/>
+<path d="M900 687 V1010 H1140 V1100" class="edge dashed" marker-end="url(#class-interface-arrow)"/>
+<text x="550" y="980" class="edge-label" text-anchor="start">calls services with the same db_path</text>
+<path d="M1560 718 V1100" class="edge dashed" marker-end="url(#class-interface-arrow)"/>
+<path d="M1370 650 H1330 V1040 H690 V1100" class="edge dashed" marker-end="url(#class-interface-arrow)"/>
+<text x="1340" y="1030" class="edge-label" text-anchor="start">loads branches</text>
+<g class="node" data-node="db" data-x="50" data-y="1500" data-w="1700" data-h="150"><rect x="50" y="1500" width="1700" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M50 1574H1750" stroke="#a5bac5" fill="none"/>
+<text x="66" y="1530" class="box-title" text-anchor="start">db.py and schema.sql</text>
+<text x="66" y="1555" class="stereo" text-anchor="start">shared persistence and validation module</text>
+<text x="66" y="1602" class="code" text-anchor="start">DB_PATH / SCHEMA_PATH / MAX_SQLITE_INTEGER / PharmacyError</text>
+<text x="66" y="1629" class="code" text-anchor="start">connect() / initialize_database() / shared validators / fictional seed and migrations</text>
+</g>
+<path d="M250.0 1304 V1500" class="edge dashed" marker-end="url(#class-interface-arrow)"/>
+<path d="M690.0 1250 V1500" class="edge dashed" marker-end="url(#class-interface-arrow)"/>
+<path d="M1140.0 1331 V1500" class="edge dashed" marker-end="url(#class-interface-arrow)"/>
+<path d="M1570.0 1223 V1500" class="edge dashed" marker-end="url(#class-interface-arrow)"/>
+<text x="50" y="1690" class="note" text-anchor="start">Solid open triangle = inheritance. Filled diamond = created component. Dashed arrow = uses/calls.</text>
+</svg>

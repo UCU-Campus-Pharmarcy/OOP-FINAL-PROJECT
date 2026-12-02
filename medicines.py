@@ -78,7 +78,7 @@ def medicine_from_row(row) -> Medicine:
     category = require_text(row["medicine_type"], "Medicine type").capitalize()
     classes = {"Ordinary": OrdinaryMedicine, "Controlled": ControlledMedicine}
     if category not in classes:
-        raise PharmacyError("Choose Ordinary or Controlled as the medicine type.")
+        raise PharmacyError("Select Ordinary or Controlled as the medicine type.")
     return classes[category](
         code=row["code"],
         name=row["name"],
@@ -91,12 +91,15 @@ def _parse_unit_price(unit_price: str) -> int:
     """Parse a positive price supplied as text with at most two decimals."""
     price_text = require_text(unit_price, "Unit price")
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]{1,2})?", price_text):
-        raise PharmacyError("Enter a positive unit price with up to two decimal places.")
+        raise PharmacyError(
+            "Enter a valid unit price greater than zero, using up to two decimal places "
+            "(for example, 12.50)."
+        )
     price = Decimal(price_text)
     if price <= 0:
-        raise PharmacyError("Unit price must be greater than zero.")
+        raise PharmacyError("Unit price must be greater than zero. Enter a positive amount.")
     if price > Decimal(MAX_SQLITE_INTEGER).scaleb(-2):
-        raise PharmacyError("The unit price exceeds the database limit.")
+        raise PharmacyError("The unit price exceeds the supported limit. Enter a smaller amount.")
     return int(price.scaleb(2))
 
 
@@ -126,7 +129,10 @@ def register_medicine(
              medicine.reorder_level, medicine.medicine_type),
         )
         if cursor.rowcount == 0:
-            raise PharmacyError(f"Medicine code {medicine.code} already exists.")
+            raise PharmacyError(
+                f"Medicine code {medicine.code} already exists. "
+                "Use a different code or select the existing medicine."
+            )
     return medicine
 
 
@@ -150,5 +156,8 @@ def get_medicine(code: str, *, db_path=DB_PATH) -> Medicine:
             (code,),
         ).fetchone()
     if row is None:
-        raise PharmacyError(f"Medicine {code} is not registered.")
+        raise PharmacyError(
+            f"Medicine {code} is not registered. "
+            "Register it before continuing, or select a medicine from the current list."
+        )
     return medicine_from_row(row)

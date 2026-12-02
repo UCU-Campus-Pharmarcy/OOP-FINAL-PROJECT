@@ -55,20 +55,20 @@ def create_prescription(
     patient_id = require_text(patient_id, "Fictional patient identifier")
     if prescriber_code is not None:
         if not isinstance(prescriber_code, str):
-            raise PharmacyError("Prescriber code must be text or left blank.")
+            raise PharmacyError("Enter a valid prescriber code, or leave the field blank for ordinary medicines.")
         prescriber_code = prescriber_code.strip().upper() or None
 
     try:
         iterator = iter(lines)
     except TypeError as error:
-        raise PharmacyError("Add one or more medicine and quantity lines.") from error
+        raise PharmacyError("Add at least one medicine and its required quantity before saving the prescription.") from error
 
     quantities: dict[str, int] = {}
     for line in iterator:
         try:
             medicine_code, quantity = line
         except (TypeError, ValueError) as error:
-            raise PharmacyError("Each prescription line needs a medicine code and quantity.") from error
+            raise PharmacyError("Each prescription line must contain a registered medicine code and a quantity.") from error
         medicine_code = normalize_code(medicine_code)
         quantity = require_positive_integer(quantity, "Line quantity")
         total_quantity = quantities.get(medicine_code, 0) + quantity
@@ -76,18 +76,18 @@ def create_prescription(
             total_quantity, f"Total quantity for {medicine_code}"
         )
     if not quantities:
-        raise PharmacyError("Add at least one medicine to the prescription.")
+        raise PharmacyError("Add at least one medicine to the prescription before saving.")
 
     with closing(connect(db_path)) as connection, connection:
         connection.execute("BEGIN IMMEDIATE")
         if connection.execute("SELECT 1 FROM branches WHERE id = ?", (branch_id,)).fetchone() is None:
-            raise PharmacyError("Select an existing branch.")
+            raise PharmacyError("The selected branch is no longer available. Refresh the branch list and select an existing branch.")
         for medicine_code in quantities:
             medicine = connection.execute(
                 "SELECT 1 FROM medicines WHERE code = ?", (medicine_code,)
             ).fetchone()
             if medicine is None:
-                raise PharmacyError(f"Medicine {medicine_code} is not registered.")
+                raise PharmacyError(f"Medicine {medicine_code} is not registered. Refresh the catalogue and select a registered medicine.")
 
         cursor = connection.execute(
             "INSERT INTO prescriptions (branch_id, prescriber_code, patient_id) VALUES (?, ?, ?)",
@@ -102,90 +102,129 @@ def create_prescription(
 
 
 def dispense_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH) -> None:
-    """Deduct all prescription quantities and mark it dispensed in one transaction."""
+    """Commit all stock deductions and Pending -> Dispensed together, or roll back.
+
+    This function owns the transaction. The GUI reports success only after it
+    returns, so no medicine line is committed separately from the final status.
+    """
     prescription_id = require_positive_integer(prescription_id, "Prescription ID")
-    with closing(connect(db_path)) as connection, connection:
-        # Reserve SQLite's writer before checking status or changing stock.
-        connection.execute("BEGIN IMMEDIATE")
-        prescription = connection.execute(
-            "SELECT branch_id, prescriber_code, status FROM prescriptions WHERE id = ?",
-            (prescription_id,),
-        ).fetchone()
-        if prescription is None:
-            raise PharmacyError(f"Prescription {prescription_id} does not exist.")
-        if prescription["status"] != "Pending":
-            raise PharmacyError(
-                f"Prescription {prescription_id} is {prescription['status'].lower()} "
-                "and cannot be dispensed."
-            )
-
-        lines = connection.execute(
-            """
-            SELECT m.code, m.name, m.unit_price_minor, m.reorder_level,
-                   m.medicine_type, p.quantity
-            FROM prescription_lines AS p
-            JOIN medicines AS m ON m.code = p.medicine_code
-            WHERE p.prescription_id = ?
-            ORDER BY p.medicine_code
-            """,
-            (prescription_id,),
-        ).fetchall()
-        if not lines:
-            raise PharmacyError(f"Prescription {prescription_id} has no medicine lines.")
-
-        medicines = [medicine_from_row(line) for line in lines]
-        if any(medicine.requires_authorized_prescriber() for medicine in medicines):
-            approved_prescriber = connection.execute(
-                "SELECT 1 FROM prescribers WHERE code = ?", (prescription["prescriber_code"],)
+    with closing(connect(db_path)) as connection:
+        try:
+            # 1. Reserve SQLite's writer before reading status or stock. Another
+            #    writer must wait, then recheck the status in its own transaction.
+            connection.execute("BEGIN IMMEDIATE")
+            prescription = connection.execute(
+                "SELECT branch_id, prescriber_code, status FROM prescriptions WHERE id = ?",
+                (prescription_id,),
             ).fetchone()
-            if approved_prescriber is None:
+            if prescription is None:
                 raise PharmacyError(
-                    "Controlled medicines require a prescriber on the simulated allow-list."
+                    f"Prescription {prescription_id} does not exist. Refresh the prescription list and select an existing record."
+                )
+            if prescription["status"] != "Pending":
+                raise PharmacyError(
+                    f"Prescription {prescription_id} is already {prescription['status'].lower()} "
+                    "and cannot be dispensed. Only pending prescriptions can be dispensed."
                 )
 
-        branch_id = prescription["branch_id"]
-        for line in lines:
-            code = line["code"]
-            quantity = line["quantity"]
-            result = connection.execute(
+            lines = connection.execute(
                 """
-                UPDATE stock SET quantity = quantity - ?
-                WHERE branch_id = ? AND medicine_code = ? AND quantity >= ?
+                SELECT m.code, m.name, m.unit_price_minor, m.reorder_level,
+                       m.medicine_type, p.quantity
+                FROM prescription_lines AS p
+                JOIN medicines AS m ON m.code = p.medicine_code
+                WHERE p.prescription_id = ?
+                ORDER BY p.medicine_code
                 """,
-                (quantity, branch_id, code, quantity),
-            )
-            if result.rowcount == 0:
-                stock = connection.execute(
-                    "SELECT quantity FROM stock WHERE branch_id = ? AND medicine_code = ?",
-                    (branch_id, code),
-                ).fetchone()
-                available = stock["quantity"] if stock else 0
-                # This exception rolls back earlier lines through the connection context manager.
+                (prescription_id,),
+            ).fetchall()
+            if not lines:
                 raise PharmacyError(
-                    f"Insufficient stock for {code} at this branch. "
-                    f"Need {quantity}, available {available}."
+                    f"Prescription {prescription_id} has no medicine lines. Review the prescription before dispensing."
                 )
 
-        connection.execute(
-            "UPDATE prescriptions SET status = 'Dispensed' WHERE id = ?", (prescription_id,)
-        )
+            # 2. Validate the controlled-medicine policy before deducting stock.
+            medicines = [medicine_from_row(line) for line in lines]
+            if any(medicine.requires_authorized_prescriber() for medicine in medicines):
+                approved_prescriber = connection.execute(
+                    "SELECT 1 FROM prescribers WHERE code = ?", (prescription["prescriber_code"],)
+                ).fetchone()
+                if approved_prescriber is None:
+                    raise PharmacyError(
+                        "An authorised prescriber is required to dispense controlled medicines. "
+                        "Verify the prescription's prescriber code against the approved prescriber list before continuing."
+                    )
+
+            # 3. Deduct each line on THIS connection. The quantity condition
+            #    prevents negative stock. These updates are not committed yet.
+            branch_id = prescription["branch_id"]
+            for line in lines:
+                code, quantity = line["code"], line["quantity"]
+                result = connection.execute(
+                    """UPDATE stock SET quantity = quantity - ?
+                       WHERE branch_id = ? AND medicine_code = ? AND quantity >= ?""",
+                    (quantity, branch_id, code, quantity),
+                )
+                if result.rowcount == 0:
+                    stock = connection.execute(
+                        "SELECT quantity FROM stock WHERE branch_id = ? AND medicine_code = ?",
+                        (branch_id, code),
+                    ).fetchone()
+                    available = stock["quantity"] if stock else 0
+                    raise PharmacyError(
+                        f"Insufficient stock for {code} at the selected branch. "
+                        f"Requested: {quantity}; available: {available}. "
+                        "No dispensing changes were saved. Receive additional stock or review the prescription."
+                    )
+
+            # 4. Save the status on the SAME connection, within the same transaction.
+            result = connection.execute(
+                "UPDATE prescriptions SET status = 'Dispensed' WHERE id = ? AND status = 'Pending'",
+                (prescription_id,),
+            )
+            if result.rowcount != 1:
+                raise PharmacyError(
+                    f"Prescription {prescription_id} could not be marked as dispensed. "
+                    "No dispensing changes were saved. Refresh the prescription list and try again."
+                )
+            # 5. COMMIT only after every line and the final status update succeed.
+            #    Keep commit inside try so a commit failure also reaches rollback.
+            connection.commit()
+        except BaseException:
+            # 6. ROLLBACK every tentative update, then let the GUI report the error.
+            #    Re-raising also preserves interruptions rather than swallowing them.
+            connection.rollback()
+            raise
 
 
 def cancel_prescription(prescription_id: int, *, db_path: str | Path = DB_PATH) -> None:
-    """Cancel a pending prescription in the same writer reservation as its check."""
+    """Commit Pending -> Cancelled without deducting any stock."""
     prescription_id = require_positive_integer(prescription_id, "Prescription ID")
-    with closing(connect(db_path)) as connection, connection:
-        connection.execute("BEGIN IMMEDIATE")
-        prescription = connection.execute(
-            "SELECT status FROM prescriptions WHERE id = ?", (prescription_id,)
-        ).fetchone()
-        if prescription is None:
-            raise PharmacyError(f"Prescription {prescription_id} does not exist.")
-        if prescription["status"] != "Pending":
-            raise PharmacyError("Only pending prescriptions can be cancelled.")
-        connection.execute(
-            "UPDATE prescriptions SET status = 'Cancelled' WHERE id = ?", (prescription_id,)
-        )
+    with closing(connect(db_path)) as connection:
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            prescription = connection.execute(
+                "SELECT status FROM prescriptions WHERE id = ?", (prescription_id,),
+            ).fetchone()
+            if prescription is None:
+                raise PharmacyError(
+                    f"Prescription {prescription_id} does not exist. Refresh the prescription list and select an existing record."
+                )
+            if prescription["status"] != "Pending":
+                raise PharmacyError(
+                    f"Only pending prescriptions can be cancelled. Prescription {prescription_id} "
+                    f"is already {prescription['status'].lower()}."
+                )
+            result = connection.execute(
+                "UPDATE prescriptions SET status = 'Cancelled' WHERE id = ? AND status = 'Pending'",
+                (prescription_id,),
+            )
+            if result.rowcount != 1:
+                raise PharmacyError("The prescription could not be cancelled. Refresh the prescription list and try again.")
+            connection.commit()
+        except BaseException:
+            connection.rollback()
+            raise
 
 
 def list_prescription_lines(
@@ -197,7 +236,7 @@ def list_prescription_lines(
         if connection.execute(
             "SELECT 1 FROM prescriptions WHERE id = ?", (prescription_id,)
         ).fetchone() is None:
-            raise PharmacyError(f"Prescription {prescription_id} does not exist.")
+            raise PharmacyError(f"Prescription {prescription_id} does not exist. Refresh the prescription list and select an existing record.")
         rows = connection.execute(
             """SELECT medicine_code, quantity FROM prescription_lines
                WHERE prescription_id = ? ORDER BY medicine_code""",

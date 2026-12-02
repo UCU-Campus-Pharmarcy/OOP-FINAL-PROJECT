@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from db import MAX_SQLITE_INTEGER, PharmacyError, connect, initialize_database
 from stock import create_branch, list_branches, list_stock, receive_stock
@@ -200,6 +201,108 @@ class DatabaseTests(unittest.TestCase):
             self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
 
         self.assertEqual(self.quantities(self.lake)["MED001"], 5)
+
+
+class MedicinePriceMigrationTests(unittest.TestCase):
+    """Exercise the real legacy table, its child rows, and failure recovery."""
+
+    def setUp(self):
+        directory = self.enterContext(TemporaryDirectory())
+        self.path = Path(directory) / "legacy-price.db"
+        initialize_database(self.path, seed=True)
+        with closing(connect(self.path)) as connection:
+            connection.execute("PRAGMA foreign_keys = OFF")
+            with connection:
+                connection.execute("DROP TABLE medicines")
+                connection.execute(
+                    """CREATE TABLE medicines (
+                        code TEXT PRIMARY KEY NOT NULL CHECK (length(trim(code)) > 0),
+                        name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+                        unit_price_minor INTEGER NOT NULL
+                            CHECK (typeof(unit_price_minor) = 'integer' AND unit_price_minor >= 0),
+                        reorder_level INTEGER NOT NULL
+                            CHECK (typeof(reorder_level) = 'integer' AND reorder_level >= 0),
+                        medicine_type TEXT NOT NULL CHECK (medicine_type IN ('Ordinary', 'Controlled'))
+                    )"""
+                )
+                connection.executemany(
+                    "INSERT INTO medicines VALUES (?, ?, ?, ?, ?)",
+                    [("MED001", "Saved ordinary", 1250, 5, "Ordinary"),
+                     ("MED002", "Saved controlled", 2500, 3, "Controlled")],
+                )
+                branch_id = connection.execute("SELECT id FROM branches WHERE name = 'Cedar Campus'").fetchone()[0]
+                connection.execute(
+                    "INSERT INTO prescriptions (id, branch_id, patient_id, prescriber_code, status) VALUES (?, ?, ?, ?, ?)",
+                    (27, branch_id, "FICTIONAL-MIGRATION-27", "DR001", "Pending"),
+                )
+                connection.execute("INSERT INTO prescription_lines VALUES (27, 'MED001', 2)")
+                connection.execute("CREATE INDEX medicine_name_lookup ON medicines(name)")
+                connection.execute(
+                    """CREATE TRIGGER medicine_name_guard BEFORE UPDATE OF name ON medicines
+                       WHEN NEW.name = 'Blocked test name'
+                       BEGIN SELECT RAISE(ABORT, 'Retained name guard'); END"""
+                )
+
+    def snapshot(self):
+        with closing(connect(self.path)) as connection:
+            return {
+                table: [tuple(row) for row in connection.execute(f"SELECT * FROM {table} ORDER BY rowid")]
+                for table in ("medicines", "branches", "stock", "prescribers", "prescriptions", "prescription_lines")
+            }
+
+    def schema(self):
+        with closing(connect(self.path)) as connection:
+            return [tuple(row) for row in connection.execute(
+                "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"
+            )]
+
+    def test_upgrade_preserves_all_records_and_rejects_zero_at_sqlite_layer(self):
+        before = self.snapshot()
+        initialize_database(self.path)
+        self.assertEqual(self.snapshot(), before)
+        with closing(connect(self.path)) as connection:
+            self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
+            self.assertEqual(connection.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+            for statement in (
+                "UPDATE medicines SET unit_price_minor = 0 WHERE code = 'MED001'",
+                "INSERT INTO medicines VALUES ('ZERO', 'Invalid zero', 0, 0, 'Ordinary')",
+            ):
+                with self.subTest(statement=statement), self.assertRaises(sqlite3.IntegrityError):
+                    connection.execute(statement)
+                connection.rollback()
+            with self.assertRaisesRegex(sqlite3.IntegrityError, "Retained name guard"):
+                connection.execute("UPDATE medicines SET name = 'Blocked test name' WHERE code = 'MED001'")
+        self.assertEqual(self.snapshot(), before)
+        self.assertIn("medicine_name_lookup", [row[1] for row in self.schema()])
+
+    def test_repeated_upgrade_preserves_schema_and_records(self):
+        initialize_database(self.path)
+        before, schema = self.snapshot(), self.schema()
+        initialize_database(self.path)
+        initialize_database(self.path)
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.schema(), schema)
+
+    def test_invalid_legacy_price_stops_upgrade_without_changing_schema_or_records(self):
+        with closing(connect(self.path)) as connection, connection:
+            connection.execute("UPDATE medicines SET unit_price_minor = 0 WHERE code = 'MED001'")
+        before, schema = self.snapshot(), self.schema()
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "invalid unit prices"):
+            initialize_database(self.path, seed=True)
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.schema(), schema)
+        with closing(connect(self.path)) as connection:
+            self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
+
+    def test_failure_after_rebuild_rolls_back_the_original_table_and_all_records(self):
+        before, schema = self.snapshot(), self.schema()
+        with patch("db._seed_database", side_effect=RuntimeError("Injected failure after table rebuild")):
+            with self.assertRaisesRegex(RuntimeError, "Injected failure"):
+                initialize_database(self.path, seed=True)
+        self.assertEqual(self.snapshot(), before)
+        self.assertEqual(self.schema(), schema)
+        initialize_database(self.path)
+        self.assertEqual(self.snapshot(), before)
 
 
 if __name__ == "__main__":

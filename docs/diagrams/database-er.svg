@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1750" height="1530" viewBox="0 0 1750 1530" role="img" aria-labelledby="database-er-title database-er-desc">
+<title id="database-er-title">D3  SQLite entities and relationships</title><desc id="database-er-desc">Six persisted tables with primary and foreign keys. Prescription lines have a one-or-more service rule. The prescriber relationship is a conditional application authorization check rather than a foreign key.</desc>
+<defs><marker id="database-er-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#35566a"/></marker><marker id="database-er-inherit" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto"><path d="M 0 0 L 14 7 L 0 14 z" fill="white" stroke="#35566a" stroke-width="1.5"/></marker><marker id="database-er-diamond" viewBox="0 0 16 12" refX="1" refY="6" markerWidth="16" markerHeight="12" orient="auto"><path d="M 0 6 L 8 0 L 16 6 L 8 12 z" fill="#35566a"/></marker></defs><style>text{font-family:Arial,sans-serif;fill:#17354a}.title{font-size:30px;font-weight:700}.label{font-size:18px}.note{font-size:18px;fill:#415d70}.box-title{font-size:22px;font-weight:700}.code{font-family:Consolas,'Courier New',monospace;font-size:18px}.stereo{font-size:16px;fill:#415d70}.edge-label{font-size:17px;paint-order:stroke;stroke:white;stroke-width:7px;stroke-linejoin:round}.edge{fill:none;stroke:#35566a;stroke-width:2}.dashed{stroke-dasharray:8 6}</style>
+<rect width="1750" height="1530" fill="white"/>
+<text x="50" y="50" class="title" text-anchor="start">D3  SQLite entities and relationships</text>
+<g class="node" data-node="medicines" data-x="60" data-y="100" data-w="510" data-h="231"><rect x="60" y="100" width="510" height="231" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M60 174H570" stroke="#a5bac5" fill="none"/>
+<text x="76" y="130" class="box-title" text-anchor="start">medicines</text>
+<text x="76" y="155" class="stereo" text-anchor="start">nonblank code/name; integer checks</text>
+<text x="76" y="202" class="code" text-anchor="start">PK code: TEXT</text>
+<text x="76" y="229" class="code" text-anchor="start">name: TEXT NOT NULL</text>
+<text x="76" y="256" class="code" text-anchor="start">unit_price_minor: INTEGER &gt; 0</text>
+<text x="76" y="283" class="code" text-anchor="start">reorder_level: INTEGER &gt;= 0</text>
+<text x="76" y="310" class="code" text-anchor="start">medicine_type: Ordinary | Controlled</text>
+</g>
+<g class="node" data-node="branches" data-x="1160" data-y="100" data-w="510" data-h="150"><rect x="1160" y="100" width="510" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M1160 174H1670" stroke="#a5bac5" fill="none"/>
+<text x="1176" y="130" class="box-title" text-anchor="start">branches</text>
+<text x="1176" y="155" class="stereo" text-anchor="start">nonblank name</text>
+<text x="1176" y="202" class="code" text-anchor="start">PK id: INTEGER</text>
+<text x="1176" y="229" class="code" text-anchor="start">name: TEXT UNIQUE COLLATE NOCASE</text>
+</g>
+<g class="node" data-node="stock" data-x="650" data-y="440" data-w="480" data-h="177"><rect x="650" y="440" width="480" height="177" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M650 514H1130" stroke="#a5bac5" fill="none"/>
+<text x="666" y="470" class="box-title" text-anchor="start">stock</text>
+<text x="666" y="495" class="stereo" text-anchor="start">one tracked branch / medicine pair</text>
+<text x="666" y="542" class="code" text-anchor="start">PK, FK branch_id -&gt; branches.id</text>
+<text x="666" y="569" class="code" text-anchor="start">PK, FK medicine_code -&gt; medicines.code</text>
+<text x="666" y="596" class="code" text-anchor="start">quantity: INTEGER &gt;= 0</text>
+</g>
+<g class="node" data-node="prescription_lines" data-x="60" data-y="880" data-w="610" data-h="177"><rect x="60" y="880" width="610" height="177" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M60 954H670" stroke="#a5bac5" fill="none"/>
+<text x="76" y="910" class="box-title" text-anchor="start">prescription_lines</text>
+<text x="76" y="935" class="stereo" text-anchor="start">creation service enforces nonempty lines</text>
+<text x="76" y="982" class="code" text-anchor="start">PK, FK prescription_id -&gt; prescriptions.id</text>
+<text x="76" y="1009" class="code" text-anchor="start">PK, FK medicine_code -&gt; medicines.code</text>
+<text x="76" y="1036" class="code" text-anchor="start">quantity: INTEGER &gt; 0</text>
+</g>
+<g class="node" data-node="prescriptions" data-x="1160" data-y="790" data-w="510" data-h="231"><rect x="1160" y="790" width="510" height="231" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M1160 864H1670" stroke="#a5bac5" fill="none"/>
+<text x="1176" y="820" class="box-title" text-anchor="start">prescriptions</text>
+<text x="1176" y="845" class="stereo" text-anchor="start">default status = Pending</text>
+<text x="1176" y="892" class="code" text-anchor="start">PK id: INTEGER</text>
+<text x="1176" y="919" class="code" text-anchor="start">FK branch_id -&gt; branches.id</text>
+<text x="1176" y="946" class="code" text-anchor="start">patient_id: TEXT NOT NULL, nonblank</text>
+<text x="1176" y="973" class="code" text-anchor="start">prescriber_code: TEXT NULL allowed</text>
+<text x="1176" y="1000" class="code" text-anchor="start">status: Pending | Dispensed | Cancelled</text>
+</g>
+<g class="node" data-node="prescribers" data-x="650" data-y="1230" data-w="460" data-h="150"><rect x="650" y="1230" width="460" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M650 1304H1110" stroke="#a5bac5" fill="none"/>
+<text x="666" y="1260" class="box-title" text-anchor="start">prescribers</text>
+<text x="666" y="1285" class="stereo" text-anchor="start">fictional allow-list, nonblank fields</text>
+<text x="666" y="1332" class="code" text-anchor="start">PK code: TEXT</text>
+<text x="666" y="1359" class="code" text-anchor="start">name: TEXT NOT NULL</text>
+</g>
+<path d="M570 240 H610 V555 H650" class="edge"/>
+<text x="580" y="220" class="edge-label" text-anchor="start">1</text>
+<text x="615" y="590" class="edge-label" text-anchor="start">0..*</text>
+<path d="M1360 250 V360 H1040 V440" class="edge"/>
+<text x="1380" y="285" class="edge-label" text-anchor="start">1</text>
+<text x="1055" y="420" class="edge-label" text-anchor="start">0..*</text>
+<path d="M315 331 V880" class="edge"/>
+<text x="335" y="470" class="edge-label" text-anchor="start">1 medicine</text>
+<text x="335" y="840" class="edge-label" text-anchor="start">0..* lines</text>
+<path d="M1460 250 V790" class="edge"/>
+<text x="1480" y="470" class="edge-label" text-anchor="start">1 branch</text>
+<text x="1480" y="740" class="edge-label" text-anchor="start">0..* headers</text>
+<path d="M670 990 H1160" class="edge"/>
+<text x="700" y="970" class="edge-label" text-anchor="start">1..* lines (service rule)</text>
+<text x="1040" y="1030" class="edge-label" text-anchor="start">1 header</text>
+<path d="M1110 1320 H1420 V1021" class="edge dashed" marker-end="url(#database-er-arrow)"/>
+<text x="1130" y="1210" class="edge-label" text-anchor="start">controlled dispense only: match allow-list</text>
+<text x="1130" y="1250" class="edge-label" text-anchor="start">application check, not a foreign key</text>
+<text x="50" y="1450" class="note" text-anchor="start">PK = primary key. FK = foreign key. Both FK columns form the composite keys in stock and prescription_lines.</text>
+<text x="50" y="1490" class="note" text-anchor="start">The stored patient identifier is text. There is no Patient table/class and no unconditional prescriber FK.</text>
+</svg>

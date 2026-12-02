@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Barrier
+import sqlite3
 import unittest
 
 from db import MAX_SQLITE_INTEGER, PharmacyError, connect, initialize_database
@@ -62,6 +63,39 @@ class PrescriptionTests(unittest.TestCase):
         receive_stock(self.cedar, "MED002", 1, db_path=self.path)
         dispense_prescription(prescription_id, db_path=self.path)
         self.assertEqual(self.quantities(self.cedar), {"MED001": 22, "MED002": 0})
+        self.assertEqual(self.status(prescription_id), "Dispensed")
+
+    def test_status_update_failure_rolls_back_stock_and_allows_retry(self):
+        prescription_id = self.create([("MED001", 2), ("MED002", 3)], "DR001")
+        before_cedar = self.quantities(self.cedar)
+        before_lake = self.quantities(self.lake)
+        with closing(connect(self.path)) as connection, connection:
+            # Observe the uncommitted deductions before failing the status write.
+            connection.execute(
+                f"""CREATE TRIGGER fail_dispense_status
+                    BEFORE UPDATE OF status ON prescriptions
+                    WHEN NEW.status = 'Dispensed'
+                    BEGIN
+                        SELECT RAISE(ABORT, 'Stock deductions were not applied before status update')
+                        WHERE (SELECT quantity FROM stock
+                               WHERE branch_id = {self.cedar} AND medicine_code = 'MED001') IS NOT 22
+                           OR (SELECT quantity FROM stock
+                               WHERE branch_id = {self.cedar} AND medicine_code = 'MED002') IS NOT 9;
+                        SELECT RAISE(ABORT, 'Simulated status update failure');
+                    END"""
+            )
+
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "Simulated status update failure"):
+            dispense_prescription(prescription_id, db_path=self.path)
+        self.assertEqual(self.quantities(self.cedar), before_cedar)
+        self.assertEqual(self.quantities(self.lake), before_lake)
+        self.assertEqual(self.status(prescription_id), "Pending")
+
+        with closing(connect(self.path)) as connection, connection:
+            connection.execute("DROP TRIGGER fail_dispense_status")
+        dispense_prescription(prescription_id, db_path=self.path)
+        self.assertEqual(self.quantities(self.cedar), {"MED001": 22, "MED002": 9})
+        self.assertEqual(self.quantities(self.lake), before_lake)
         self.assertEqual(self.status(prescription_id), "Dispensed")
 
     def test_duplicate_codes_are_aggregated_before_saving(self):

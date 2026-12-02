@@ -1,0 +1,15 @@
+{
+  "local_document_links_checked": 93,
+  "missing_links": 0,
+  "tested_source_hashes_match": true,
+  "html_copies_identical": true,
+  "test_references_resolve": true,
+  "svg_exports": [
+    "class-domain.svg",
+    "class-interface.svg",
+    "database-er.svg",
+    "states.svg",
+    "workflow.svg"
+  ],
+  "slides_and_individual_logs": "Excluded; checked separately with git diff"
+}

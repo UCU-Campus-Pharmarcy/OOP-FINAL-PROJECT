@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1110" viewBox="0 0 1500 1110" role="img" aria-labelledby="states-title states-desc">
+<title id="states-title">D5  Prescription state transitions</title><desc id="states-desc">The draft is memory-only. Valid save creates Pending without reducing stock. Pending can commit to Dispensed or Cancelled. Failed dispensing rolls back and stays Pending; declined cancellation stays Pending. Terminal records reject further transitions.</desc>
+<defs><marker id="states-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#35566a"/></marker><marker id="states-inherit" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto"><path d="M 0 0 L 14 7 L 0 14 z" fill="white" stroke="#35566a" stroke-width="1.5"/></marker><marker id="states-diamond" viewBox="0 0 16 12" refX="1" refY="6" markerWidth="16" markerHeight="12" orient="auto"><path d="M 0 6 L 8 0 L 16 6 L 8 12 z" fill="#35566a"/></marker></defs><style>text{font-family:Arial,sans-serif;fill:#17354a}.title{font-size:30px;font-weight:700}.label{font-size:18px}.note{font-size:18px;fill:#415d70}.box-title{font-size:22px;font-weight:700}.code{font-family:Consolas,'Courier New',monospace;font-size:18px}.stereo{font-size:16px;fill:#415d70}.edge-label{font-size:17px;paint-order:stroke;stroke:white;stroke-width:7px;stroke-linejoin:round}.edge{fill:none;stroke:#35566a;stroke-width:2}.dashed{stroke-dasharray:8 6}</style>
+<rect width="1500" height="1110" fill="white"/>
+<text x="50" y="50" class="title" text-anchor="start">D5  Prescription state transitions</text>
+<g class="node" data-node="draft" data-x="70" data-y="120" data-w="450" data-h="150"><rect x="70" y="120" width="450" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M70 194H520" stroke="#a5bac5" fill="none"/>
+<text x="86" y="150" class="box-title" text-anchor="start">Unsaved draft</text>
+<text x="86" y="175" class="stereo" text-anchor="start">not a stored status</text>
+<text x="86" y="222" class="code" text-anchor="start">Memory only: draft_lines</text>
+<text x="86" y="249" class="code" text-anchor="start">Failed save keeps draft</text>
+</g>
+<g class="node" data-node="Pending" data-x="850" data-y="120" data-w="560" data-h="177"><rect x="850" y="120" width="560" height="177" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M850 194H1410" stroke="#a5bac5" fill="none"/>
+<text x="866" y="150" class="box-title" text-anchor="start">Pending</text>
+<text x="866" y="175" class="stereo" text-anchor="start">stored status</text>
+<text x="866" y="222" class="code" text-anchor="start">Saved header and one-or-more lines</text>
+<text x="866" y="249" class="code" text-anchor="start">Stock has not been deducted</text>
+<text x="866" y="276" class="code" text-anchor="start">Failed dispense / declined cancel: stay Pending</text></g>
+<path d="M520 210 H850" class="edge" marker-end="url(#states-arrow)"/>
+<text x="620" y="190" class="edge-label" text-anchor="start">valid save</text>
+<g class="node" data-node="Cancelled" data-x="70" data-y="690" data-w="540" data-h="150"><rect x="70" y="690" width="540" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M70 764H610" stroke="#a5bac5" fill="none"/>
+<text x="86" y="720" class="box-title" text-anchor="start">Cancelled</text>
+<text x="86" y="745" class="stereo" text-anchor="start">terminal stored status</text>
+<text x="86" y="792" class="code" text-anchor="start">Confirmed cancellation commits status</text>
+<text x="86" y="819" class="code" text-anchor="start">Stock is unchanged</text>
+</g>
+<g class="node" data-node="Dispensed" data-x="890" data-y="690" data-w="540" data-h="150"><rect x="890" y="690" width="540" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M890 764H1430" stroke="#a5bac5" fill="none"/>
+<text x="906" y="720" class="box-title" text-anchor="start">Dispensed</text>
+<text x="906" y="745" class="stereo" text-anchor="start">terminal stored status</text>
+<text x="906" y="792" class="code" text-anchor="start">All deductions + status committed</text>
+<text x="906" y="819" class="code" text-anchor="start">One atomic dispensing transaction</text>
+</g>
+<path d="M970 297 V470 H340 V690" class="edge" marker-end="url(#states-arrow)"/>
+<text x="390" y="450" class="edge-label" text-anchor="start">confirm cancel</text>
+<path d="M1210 297 V690" class="edge" marker-end="url(#states-arrow)"/>
+<text x="1230" y="490" class="edge-label" text-anchor="start">successful dispense</text>
+<path d="M1410 200 H1470 V340 H1300 V297" class="edge" marker-end="url(#states-arrow)"/>
+<text x="70" y="1020" class="note" text-anchor="start">Terminal records reject any further dispense or cancel attempt. No additional stock changes are saved.</text>
+</svg>

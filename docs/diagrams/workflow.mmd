@@ -1,0 +1,16 @@
+flowchart TD
+    A[Register medicines] --> C[Receive stock at chosen branch]
+    B[Create branches] --> C
+    C --> D[Build fictional prescription draft; add or remove lines]
+    D --> E[Save Pending header and aggregated lines; no stock deducted]
+    E --> F[Cancel selected]
+    F -->|Confirm| G[Commit Cancelled; no stock deducted]
+    F -->|Decline| E
+    E --> H[BEGIN IMMEDIATE; require Pending and lines; check medicine policy]
+    H --> I[Guarded stock deductions; update status to Dispensed]
+    I --> J[COMMIT only after every write succeeds]
+    H -->|Any failure| K[ROLLBACK and re-raise; preserve Pending]
+    I -->|Any failure| K
+    J -->|Commit failure| K
+    K -->|Fix cause and retry dispensing| H
+    J --> L[Refresh saved views and branch low-stock report]

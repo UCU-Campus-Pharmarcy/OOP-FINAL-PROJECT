@@ -20,7 +20,10 @@ def list_low_stock(branch_id: int, *, db_path=DB_PATH) -> list[LowStockItem]:
             "SELECT 1 FROM branches WHERE id = ?", (branch_id,)
         ).fetchone()
         if branch is None:
-            raise PharmacyError("The selected branch does not exist.")
+            raise PharmacyError(
+                "The selected branch is no longer available. "
+                "Refresh the branch list and select an existing branch."
+            )
         rows = connection.execute(
             """SELECT s.medicine_code, m.name, s.quantity, m.reorder_level
                FROM stock AS s

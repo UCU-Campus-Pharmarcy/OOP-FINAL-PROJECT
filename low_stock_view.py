@@ -1,3 +1,5 @@
+"""Branch-filtered low-stock report for the desktop workspace."""
+
 import sqlite3
 import tkinter as tk
 from tkinter import ttk
@@ -5,53 +7,141 @@ from tkinter import ttk
 from db import DB_PATH, PharmacyError
 from low_stock import list_low_stock
 from stock import list_branches
+from ui_theme import COLORS
 
 
 class LowStockView(ttk.Frame):
     def __init__(self, parent, *, db_path=DB_PATH):
-        super().__init__(parent, padding=16)
+        super().__init__(parent, style="App.TFrame")
         self.db_path = db_path
         self.branch_ids = {}
-        ttk.Label(self, text="Branch").grid(row=0, column=0, sticky="w")
-        self.branch_selector = ttk.Combobox(self, state="readonly", width=42)
-        self.branch_selector.grid(row=1, column=0, sticky="ew", pady=(4, 12))
-        self.branch_selector.bind("<<ComboboxSelected>>", self._load_report)
-        ttk.Button(self, text="Refresh", command=self.refresh).grid(
-            row=1, column=1, padx=(12, 0), sticky="e"
-        )
-
-        columns = ("code", "name", "quantity", "reorder_level")
-        self.report = ttk.Treeview(self, columns=columns, show="headings", height=12)
-        for column, title, width in zip(
-            columns,
-            ("Medicine code", "Name", "On hand", "Reorder level"),
-            (130, 300, 100, 110),
-        ):
-            self.report.heading(column, text=title)
-            self.report.column(column, width=width, anchor="w")
-        self.report.grid(row=2, column=0, columnspan=2, sticky="nsew")
-        scrollbar = ttk.Scrollbar(self, orient="vertical", command=self.report.yview)
-        scrollbar.grid(row=2, column=2, sticky="ns")
-        self.report.configure(yscrollcommand=scrollbar.set)
-
-        self.status = tk.StringVar(master=self)
-        ttk.Label(self, textvariable=self.status, wraplength=700).grid(
-            row=3, column=0, columnspan=2, sticky="w", pady=(10, 0)
-        )
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(2, weight=1)
+        self.rowconfigure(0, weight=1)
+
+        card = ttk.Frame(self, style="Card.TFrame", padding=22)
+        card.grid(row=0, column=0, sticky="nsew")
+        card.columnconfigure(0, weight=1)
+        card.rowconfigure(3, weight=1)
+
+        toolbar = ttk.Frame(card, style="Card.TFrame")
+        toolbar.grid(row=0, column=0, sticky="ew")
+        toolbar.columnconfigure(0, weight=1)
+        ttk.Label(toolbar, text="Branch", style="Body.TLabel").grid(
+            row=0, column=0, sticky="w", pady=(0, 7)
+        )
+        self.branch_selector = ttk.Combobox(toolbar, state="readonly", width=36)
+        self.branch_selector.grid(row=1, column=0, sticky="ew")
+        self.branch_selector.bind("<<ComboboxSelected>>", self._load_report)
+        ttk.Button(
+            toolbar,
+            text="Refresh report",
+            command=self.refresh,
+            style="Primary.TButton",
+        ).grid(row=1, column=1, padx=(18, 0), sticky="e")
+
+        ttk.Separator(card, orient="horizontal").grid(
+            row=1, column=0, sticky="ew", pady=20
+        )
+        report_header = ttk.Frame(card, style="Card.TFrame")
+        report_header.grid(row=2, column=0, sticky="ew", pady=(0, 14))
+        report_header.columnconfigure(0, weight=1)
+        ttk.Label(
+            report_header, text="Reorder report", style="CardTitle.TLabel"
+        ).grid(row=0, column=0, sticky="w")
+        self.row_count = tk.StringVar(master=self, value="0 medicines")
+        ttk.Label(
+            report_header, textvariable=self.row_count, style="Muted.TLabel"
+        ).grid(row=0, column=1, sticky="e", padx=(14, 0))
+
+        table = ttk.Frame(card, style="Card.TFrame")
+        table.grid(row=3, column=0, sticky="nsew")
+        table.columnconfigure(0, weight=1)
+        table.rowconfigure(0, weight=1)
+        columns = ("code", "name", "quantity", "reorder_level")
+        self.report = ttk.Treeview(
+            table,
+            columns=columns,
+            show="headings",
+            height=10,
+            selectmode="browse",
+            style="Data.Treeview",
+        )
+        for column, title, width, alignment in (
+            ("code", "Medicine code", 150, "w"),
+            ("name", "Medicine name", 330, "w"),
+            ("quantity", "On hand", 100, "e"),
+            ("reorder_level", "Reorder level", 135, "e"),
+        ):
+            self.report.heading(column, text=title, anchor=alignment)
+            self.report.column(
+                column,
+                width=width,
+                minwidth=90 if column != "name" else 180,
+                stretch=column == "name",
+                anchor=alignment,
+            )
+        self.report.grid(row=0, column=0, sticky="nsew")
+        vertical = ttk.Scrollbar(table, orient="vertical", command=self.report.yview)
+        vertical.grid(row=0, column=1, sticky="ns")
+        horizontal = ttk.Scrollbar(table, orient="horizontal", command=self.report.xview)
+        horizontal.grid(row=1, column=0, sticky="ew")
+        self.report.configure(
+            yscrollcommand=vertical.set, xscrollcommand=horizontal.set
+        )
+        self.report.tag_configure("even", background=COLORS["white"])
+        self.report.tag_configure("odd", background=COLORS["bg"])
+        self.report.tag_configure(
+            "out_of_stock",
+            background=COLORS["red_light"],
+            foreground=COLORS["red"],
+        )
+
+        self.empty_frame = ttk.Frame(table, style="Card.TFrame", padding=24)
+        self.empty_title = ttk.Label(
+            self.empty_frame, text="Choose a branch", style="CardTitle.TLabel"
+        )
+        self.empty_title.pack(pady=(0, 8))
+        self.empty_message = ttk.Label(
+            self.empty_frame,
+            text="Select a branch to view medicines requiring replenishment.",
+            style="Muted.TLabel",
+            justify="center",
+            wraplength=460,
+        )
+        self.empty_message.pack()
+        self.empty_frame.place(relx=0.5, rely=0.5, anchor="center")
+
+        self.status = tk.StringVar(master=self, value="Select a branch to load its report.")
+        self.status_label = ttk.Label(
+            self, textvariable=self.status, style="Caption.TLabel", wraplength=800
+        )
+        self.status_label.grid(row=1, column=0, sticky="w", pady=(12, 0))
+        self.bind("<Configure>", self._resize_text)
+
+    def _resize_text(self, event):
+        self.status_label.configure(wraplength=max(260, event.width - 4))
+        self.empty_message.configure(wraplength=max(220, event.width - 140))
+
+    def _show_empty(self, title, message):
+        self.empty_title.configure(text=title)
+        self.empty_message.configure(text=message)
+        self.empty_frame.place(relx=0.5, rely=0.5, anchor="center")
+        self.empty_frame.lift()
 
     def refresh(self):
+        """Reload branch choices and preserve a valid selection."""
         selected = self.branch_selector.get()
         try:
             branches = list_branches(db_path=self.db_path)
-        except sqlite3.Error as error:
+        except sqlite3.Error:
             self.branch_ids.clear()
             self.branch_selector.configure(values=())
             self.branch_selector.set("")
             self._clear_report()
-            self.status.set(f"Could not load branches. {error}")
+            self._show_empty("Branches unavailable", "Branches could not be loaded. Refresh the report to try again.")
+            self.status.set("The branch list is temporarily unavailable. Refresh the report to try again.")
             return
+
         self.branch_ids = {f"{item.name} (#{item.id})": item.id for item in branches}
         self.branch_selector.configure(values=tuple(self.branch_ids))
         self.branch_selector.set(
@@ -62,21 +152,51 @@ class LowStockView(ttk.Frame):
     def _clear_report(self):
         for item in self.report.get_children():
             self.report.delete(item)
+        self.row_count.set("0 medicines")
 
     def _load_report(self, _event=None):
         self._clear_report()
         branch_id = self.branch_ids.get(self.branch_selector.get())
         if branch_id is None:
-            self.status.set("Create a branch to view its low-stock report.")
+            if self.branch_ids:
+                title = "Choose a branch"
+                message = "Select a branch to view its low-stock report."
+            else:
+                title = "No branches yet"
+                message = "Create a branch, then receive stock to populate the report."
+            self._show_empty(title, message)
+            self.status.set(message)
             return
+
         try:
             items = list_low_stock(branch_id, db_path=self.db_path)
-        except (PharmacyError, sqlite3.Error) as error:
-            self.status.set(f"Could not load the report. {error}")
+        except PharmacyError as error:
+            self._show_empty("Report could not be loaded", str(error))
+            self.status.set(str(error))
             return
-        for item in items:
+        except sqlite3.Error:
+            self._show_empty("Low-stock report unavailable", "The report could not be loaded. Refresh the report to try again.")
+            self.status.set("The low-stock report is temporarily unavailable. Refresh the report to try again.")
+            return
+
+        for index, item in enumerate(items):
+            tag = ("even", "odd")[index % 2]
+            if item.quantity == 0:
+                tag = "out_of_stock"
             self.report.insert(
-                "", "end",
+                "",
+                "end",
                 values=(item.medicine_code, item.name, item.quantity, item.reorder_level),
+                tags=(tag,),
             )
-        self.status.set(f"{len(items)} tracked item(s) at or below reorder level.")
+        count = len(items)
+        noun = "medicine" if count == 1 else "medicines"
+        self.row_count.set(f"{count} {noun}")
+        self.status.set(f"Showing {count} {noun} at or below the reorder level.")
+        if items:
+            self.empty_frame.place_forget()
+        else:
+            self._show_empty(
+                "No low-stock medicines",
+                "This branch has no tracked medicines at or below the reorder level.",
+            )

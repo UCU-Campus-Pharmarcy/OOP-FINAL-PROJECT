@@ -1,0 +1,44 @@
+erDiagram
+    MEDICINES {
+        TEXT code PK
+ TEXT name
+ INTEGER unit_price_minor
+ INTEGER reorder_level
+ TEXT medicine_type
+    }
+    BRANCHES {
+        INTEGER id PK
+ TEXT name UK
+    }
+    STOCK {
+        INTEGER branch_id PK,FK
+ TEXT medicine_code PK,FK
+ INTEGER quantity
+    }
+    PRESCRIPTIONS {
+        INTEGER id PK
+ INTEGER branch_id FK
+ TEXT patient_id
+ TEXT prescriber_code "nullable, no FK"
+ TEXT status
+    }
+    PRESCRIPTION_LINES {
+        INTEGER prescription_id PK,FK
+ TEXT medicine_code PK,FK
+ INTEGER quantity
+    }
+    PRESCRIBERS {
+        TEXT code PK
+ TEXT name
+    }
+    BRANCHES ||--o{
+        STOCK : holds
+    MEDICINES ||--o{
+        STOCK : tracked_at
+    BRANCHES ||--o{
+        PRESCRIPTIONS : fulfils
+    PRESCRIPTIONS ||--|{
+        PRESCRIPTION_LINES : "contains (service enforces 1+)"
+    MEDICINES ||--o{
+        PRESCRIPTION_LINES : requested
+    %% Conditional application authorization uses PRESCRIBERS. No FK edge is asserted.

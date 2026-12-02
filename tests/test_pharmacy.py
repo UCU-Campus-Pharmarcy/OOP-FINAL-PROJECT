@@ -96,7 +96,7 @@ class PharmacyTests(unittest.TestCase):
                     self.north.id, code, [("MED-A", 2), ("MED-B", 1)], db_path=self.db_path,
                     patient_id="FICTIONAL-PATIENT-02",
                 )
-                with self.assertRaisesRegex(PharmacyError, "allow-list"):
+                with self.assertRaisesRegex(PharmacyError, "authorised prescriber"):
                     dispense_prescription(prescription_id, db_path=self.db_path)
                 self.assertEqual(self.stock_quantities(self.north.id), {"MED-A": 9, "MED-B": 5})
                 self.assertEqual(self.prescription_status(prescription_id), "Pending")
@@ -109,7 +109,7 @@ class PharmacyTests(unittest.TestCase):
         )
         with closing(connect(self.db_path)) as connection, connection:
             connection.execute("DELETE FROM prescribers WHERE code = ?", ("DR001",))
-        with self.assertRaisesRegex(PharmacyError, "allow-list"):
+        with self.assertRaisesRegex(PharmacyError, "authorised prescriber"):
             dispense_prescription(prescription_id, db_path=self.db_path)
         self.assertEqual(self.stock_quantities(self.north.id), {"MED-A": 9, "MED-B": 5})
         self.assertEqual(self.prescription_status(prescription_id), "Pending")

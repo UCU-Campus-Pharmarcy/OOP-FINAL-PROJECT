@@ -1,0 +1,57 @@
+{
+  "performed_at": "2026-12-02T15:04:11.331880+03:00",
+  "method": "Agent-operated real Tk widgets, message dialogs captured programmatically",
+  "database": "Disposable fictional SQLite database, removed after run",
+  "checks": [
+    {
+      "check": "Six workspaces and draft navigation",
+      "result": "PASS",
+      "observation": "All six rendered at 1280\u00d7800; unsaved line survived navigation and could be removed."
+    },
+    {
+      "check": "Medicine validation",
+      "result": "PASS",
+      "observation": "Zero price and duplicate codes displayed Campus Pharmacy errors; two distinct medicines saved once each."
+    },
+    {
+      "check": "Branch receipts",
+      "result": "PASS",
+      "observation": "10 North and 3 South persisted; zero, negative and fractional receipts were rejected without balance changes."
+    },
+    {
+      "check": "Ordinary dispense",
+      "result": "PASS",
+      "observation": "Pending changed to Dispensed; North fell 10\u21928 while South stayed 3."
+    },
+    {
+      "check": "Repeat prevention",
+      "result": "PASS",
+      "observation": "Both terminal-state actions were disabled for the dispensed record."
+    },
+    {
+      "check": "Controlled rejection",
+      "result": "PASS",
+      "observation": "Unlisted prescriber produced a Campus Pharmacy error; stock stayed 2 and status Pending."
+    },
+    {
+      "check": "Later-line rollback",
+      "result": "PASS",
+      "observation": "Second line shortage left the first balance at 8, second at 2 and prescription Pending."
+    },
+    {
+      "check": "Cancellation",
+      "result": "PASS",
+      "observation": "Declining preserved Pending; confirming saved Cancelled without stock deduction and disabled actions."
+    },
+    {
+      "check": "Low-stock boundary",
+      "result": "PASS",
+      "observation": "South medicine listed at 3 and exact threshold 5, then disappeared at 6."
+    },
+    {
+      "check": "Restart persistence",
+      "result": "PASS",
+      "observation": "Reopened the desktop app on the same disposable database; records and statuses remained, unsaved draft did not."
+    }
+  ]
+}

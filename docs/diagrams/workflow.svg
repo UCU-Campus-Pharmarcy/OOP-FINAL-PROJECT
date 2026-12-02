@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="2130" viewBox="0 0 1700 2130" role="img" aria-labelledby="workflow-title workflow-desc">
+<title id="workflow-title">D4  Operator workflow and atomic dispensing</title><desc id="workflow-desc">Register medicines, create branches, receive stock, build and save a pending prescription, then either cancel without stock changes or dispense through one transaction. Failures roll back all tentative deductions and preserve Pending.</desc>
+<defs><marker id="workflow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#35566a"/></marker><marker id="workflow-inherit" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto"><path d="M 0 0 L 14 7 L 0 14 z" fill="white" stroke="#35566a" stroke-width="1.5"/></marker><marker id="workflow-diamond" viewBox="0 0 16 12" refX="1" refY="6" markerWidth="16" markerHeight="12" orient="auto"><path d="M 0 6 L 8 0 L 16 6 L 8 12 z" fill="#35566a"/></marker></defs><style>text{font-family:Arial,sans-serif;fill:#17354a}.title{font-size:30px;font-weight:700}.label{font-size:18px}.note{font-size:18px;fill:#415d70}.box-title{font-size:22px;font-weight:700}.code{font-family:Consolas,'Courier New',monospace;font-size:18px}.stereo{font-size:16px;fill:#415d70}.edge-label{font-size:17px;paint-order:stroke;stroke:white;stroke-width:7px;stroke-linejoin:round}.edge{fill:none;stroke:#35566a;stroke-width:2}.dashed{stroke-dasharray:8 6}</style>
+<rect width="1700" height="2130" fill="white"/>
+<text x="50" y="50" class="title" text-anchor="start">D4  Operator workflow and atomic dispensing</text>
+<g class="node" data-node="register" data-x="70" data-y="110" data-w="640" data-h="150"><rect x="70" y="110" width="640" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M70 184H710" stroke="#a5bac5" fill="none"/>
+<text x="86" y="140" class="box-title" text-anchor="start">1  Register medicine</text>
+<text x="86" y="165" class="stereo" text-anchor="start">Medicines workspace</text>
+<text x="86" y="212" class="code" text-anchor="start">Validate catalogue fields</text>
+<text x="86" y="239" class="code" text-anchor="start">Save subtype discriminator and reload object</text>
+</g>
+<g class="node" data-node="branch" data-x="990" data-y="110" data-w="640" data-h="150"><rect x="990" y="110" width="640" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M990 184H1630" stroke="#a5bac5" fill="none"/>
+<text x="1006" y="140" class="box-title" text-anchor="start">2  Create branch</text>
+<text x="1006" y="165" class="stereo" text-anchor="start">Branches workspace</text>
+<text x="1006" y="212" class="code" text-anchor="start">Validate nonblank unique name</text>
+<text x="1006" y="239" class="code" text-anchor="start">Use the stored branch ID</text>
+</g>
+<g class="node" data-node="receipt" data-x="530" data-y="400" data-w="640" data-h="150"><rect x="530" y="400" width="640" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M530 474H1170" stroke="#a5bac5" fill="none"/>
+<text x="546" y="430" class="box-title" text-anchor="start">3  Receive stock at chosen branch</text>
+<text x="546" y="455" class="stereo" text-anchor="start">Receive stock workspace</text>
+<text x="546" y="502" class="code" text-anchor="start">Positive integer receipt; separate branch balance</text>
+<text x="546" y="529" class="code" text-anchor="start">A tracked row can remain at zero later</text>
+</g>
+<path d="M390 260 V350 H850 V400" class="edge" marker-end="url(#workflow-arrow)"/>
+<path d="M1310 260 V350 H850 V400" class="edge" marker-end="url(#workflow-arrow)"/>
+<g class="node" data-node="draft" data-x="530" data-y="680" data-w="640" data-h="177"><rect x="530" y="680" width="640" height="177" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M530 754H1170" stroke="#a5bac5" fill="none"/>
+<text x="546" y="710" class="box-title" text-anchor="start">4  Build prescription draft</text>
+<text x="546" y="735" class="stereo" text-anchor="start">New prescription workspace</text>
+<text x="546" y="782" class="code" text-anchor="start">Fictional patient, branch, optional prescriber</text>
+<text x="546" y="809" class="code" text-anchor="start">Add/remove medicine and quantity lines</text>
+<text x="546" y="836" class="code" text-anchor="start">Invalid save retains the in-memory draft</text>
+</g>
+<path d="M850 550 V680" class="edge" marker-end="url(#workflow-arrow)"/>
+<g class="node" data-node="pending" data-x="530" data-y="990" data-w="640" data-h="177"><rect x="530" y="990" width="640" height="177" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M530 1064H1170" stroke="#a5bac5" fill="none"/>
+<text x="546" y="1020" class="box-title" text-anchor="start">5  Save Pending</text>
+<text x="546" y="1045" class="stereo" text-anchor="start">Persisted prescription</text>
+<text x="546" y="1092" class="code" text-anchor="start">Validate branch/medicines and nonempty lines</text>
+<text x="546" y="1119" class="code" text-anchor="start">Save header + aggregated lines in one transaction</text>
+<text x="546" y="1146" class="code" text-anchor="start">No stock deducted</text>
+</g>
+<path d="M850 857 V990" class="edge" marker-end="url(#workflow-arrow)"/>
+<g class="node" data-node="cancel" data-x="70" data-y="1330" data-w="430" data-h="177"><rect x="70" y="1330" width="430" height="177" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M70 1404H500" stroke="#a5bac5" fill="none"/>
+<text x="86" y="1360" class="box-title" text-anchor="start">Cancel selected</text>
+<text x="86" y="1385" class="stereo" text-anchor="start">Dispense workspace</text>
+<text x="86" y="1432" class="code" text-anchor="start">Confirm -&gt; commit Cancelled</text>
+<text x="86" y="1459" class="code" text-anchor="start">Decline -&gt; remain Pending</text>
+<text x="86" y="1486" class="code" text-anchor="start">No stock deducted</text>
+</g>
+<g class="node" data-node="dispense" data-x="770" data-y="1330" data-w="860" data-h="177"><rect x="770" y="1330" width="860" height="177" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M770 1404H1630" stroke="#a5bac5" fill="none"/>
+<text x="786" y="1360" class="box-title" text-anchor="start">6  Attempt dispensing</text>
+<text x="786" y="1385" class="stereo" text-anchor="start">One service connection / transaction</text>
+<text x="786" y="1432" class="code" text-anchor="start">BEGIN IMMEDIATE; require Pending and lines</text>
+<text x="786" y="1459" class="code" text-anchor="start">Rebuild medicine subclasses; check policy</text>
+<text x="786" y="1486" class="code" text-anchor="start">Check allow-list if any medicine requires it</text>
+</g>
+<path d="M530 1080 H285 V1330" class="edge" marker-end="url(#workflow-arrow)"/>
+<path d="M1170 1080 H1200 V1330" class="edge" marker-end="url(#workflow-arrow)"/>
+<g class="node" data-node="write" data-x="770" data-y="1640" data-w="860" data-h="177"><rect x="770" y="1640" width="860" height="177" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M770 1714H1630" stroke="#a5bac5" fill="none"/>
+<text x="786" y="1670" class="box-title" text-anchor="start">Tentative writes</text>
+<text x="786" y="1695" class="stereo" text-anchor="start">All line updates and status remain one transaction</text>
+<text x="786" y="1742" class="code" text-anchor="start">Guarded deduction for every line at selected branch</text>
+<text x="786" y="1769" class="code" text-anchor="start">Set status = Dispensed only while status = Pending</text>
+<text x="786" y="1796" class="code" text-anchor="start">COMMIT after all updates succeed</text>
+</g>
+<path d="M1200 1507 V1640" class="edge" marker-end="url(#workflow-arrow)"/>
+<g class="node" data-node="rollback" data-x="70" data-y="1670" data-w="580" data-h="177"><rect x="70" y="1670" width="580" height="177" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M70 1744H650" stroke="#a5bac5" fill="none"/>
+<text x="86" y="1700" class="box-title" text-anchor="start">Failure: ROLLBACK and re-raise</text>
+<text x="86" y="1725" class="stereo" text-anchor="start">Any check, line, status or commit failure</text>
+<text x="86" y="1772" class="code" text-anchor="start">Undo all tentative stock/status writes</text>
+<text x="86" y="1799" class="code" text-anchor="start">Stored status remains Pending</text>
+<text x="86" y="1826" class="code" text-anchor="start">Correct cause, then retry dispensing</text>
+</g>
+<path d="M770 1440 H700 V1750 H650" class="edge" marker-end="url(#workflow-arrow)"/>
+<path d="M770 1760 H650" class="edge" marker-end="url(#workflow-arrow)"/>
+<text x="690" y="1590" class="edge-label" text-anchor="start">error</text>
+<g class="node" data-node="refresh" data-x="770" data-y="1960" data-w="860" data-h="150"><rect x="770" y="1960" width="860" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M770 2034H1630" stroke="#a5bac5" fill="none"/>
+<text x="786" y="1990" class="box-title" text-anchor="start">7  Refresh saved views and low stock</text>
+<text x="786" y="2015" class="stereo" text-anchor="start">Dispense / Receive stock / Low-stock report</text>
+<text x="786" y="2062" class="code" text-anchor="start">Show Dispensed only after service success</text>
+<text x="786" y="2089" class="code" text-anchor="start">Report tracked quantity &lt;= reorder level</text>
+</g>
+<path d="M1200 1817 V1960" class="edge" marker-end="url(#workflow-arrow)"/>
+</svg>

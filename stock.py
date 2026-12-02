@@ -38,7 +38,9 @@ def create_branch(name: str, *, db_path: str | Path = DB_PATH) -> Branch:
             cursor = connection.execute("INSERT INTO branches (name) VALUES (?)", (name,))
         except sqlite3.IntegrityError as error:
             if error.sqlite_errorcode == sqlite3.SQLITE_CONSTRAINT_UNIQUE:
-                raise PharmacyError(f"Branch {name!r} already exists.") from error
+                raise PharmacyError(
+                    f"Branch {name!r} already exists. Enter a different branch name."
+                ) from error
             raise
         return Branch(cursor.lastrowid, name)
 
@@ -66,11 +68,17 @@ def receive_stock(
         # The writer reservation covers the lookups, update, and returned total.
         connection.execute("BEGIN IMMEDIATE")
         if connection.execute("SELECT 1 FROM branches WHERE id = ?", (branch_id,)).fetchone() is None:
-            raise PharmacyError("The selected branch does not exist.")
+            raise PharmacyError(
+                "The selected branch is no longer available. "
+                "Refresh the branch list and select an existing branch."
+            )
         if connection.execute(
             "SELECT 1 FROM medicines WHERE code = ?", (medicine_code,)
         ).fetchone() is None:
-            raise PharmacyError(f"Medicine {medicine_code} is not registered.")
+            raise PharmacyError(
+                f"Medicine {medicine_code} is not registered. "
+                "Register it before continuing, or select a medicine from the current list."
+            )
 
         cursor = connection.execute(
             """INSERT INTO stock (branch_id, medicine_code, quantity) VALUES (?, ?, ?)
@@ -80,7 +88,10 @@ def receive_stock(
             (branch_id, medicine_code, quantity, MAX_SQLITE_INTEGER),
         )
         if cursor.rowcount == 0:
-            raise PharmacyError("The new stock total exceeds the database limit.")
+            raise PharmacyError(
+                "The new stock total exceeds the supported limit. "
+                "Enter a smaller receipt quantity."
+            )
         row = connection.execute(
             "SELECT quantity FROM stock WHERE branch_id = ? AND medicine_code = ?",
             (branch_id, medicine_code),
@@ -93,7 +104,10 @@ def list_stock(branch_id: int, *, db_path: str | Path = DB_PATH) -> list[StockIt
     require_positive_integer(branch_id, "Branch ID")
     with closing(connect(db_path)) as connection:
         if connection.execute("SELECT 1 FROM branches WHERE id = ?", (branch_id,)).fetchone() is None:
-            raise PharmacyError("The selected branch does not exist.")
+            raise PharmacyError(
+                "The selected branch is no longer available. "
+                "Refresh the branch list and select an existing branch."
+            )
         rows = connection.execute(
             """SELECT s.medicine_code, m.name, s.quantity, m.reorder_level
                FROM stock AS s

@@ -1,6 +1,7 @@
 """Shared validation, SQLite setup, migration, and fictional sample data."""
 
 import argparse
+import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -18,7 +19,7 @@ class PharmacyError(ValueError):
 def require_text(value: str, label: str) -> str:
     """Return required, trimmed text or raise a user-facing validation error."""
     if not isinstance(value, str) or not value.strip():
-        raise PharmacyError(f"{label} is required.")
+        raise PharmacyError(f"{label} is required. Enter a value before continuing.")
     return value.strip()
 
 
@@ -29,15 +30,25 @@ def normalize_code(value: str, label: str = "Medicine code") -> str:
 
 def require_positive_integer(value: int, label: str) -> int:
     """Reject booleans, fractions, nonpositive quantities, and overflow."""
-    if type(value) is not int or not 1 <= value <= MAX_SQLITE_INTEGER:
-        raise PharmacyError(f"{label} must be a positive whole number within the database limit.")
+    if type(value) is not int or value < 1:
+        raise PharmacyError(
+            f"{label} must be a positive whole number. "
+            "Enter a value of one or more."
+        )
+    if value > MAX_SQLITE_INTEGER:
+        raise PharmacyError(f"{label} exceeds the supported limit. Enter a smaller value.")
     return value
 
 
 def require_nonnegative_integer(value: int, label: str) -> int:
     """Validate counts such as a medicine's reorder level."""
-    if type(value) is not int or not 0 <= value <= MAX_SQLITE_INTEGER:
-        raise PharmacyError(f"{label} must be a nonnegative whole number within the database limit.")
+    if type(value) is not int or value < 0:
+        raise PharmacyError(
+            f"{label} must be a nonnegative whole number. "
+            "Enter zero or a larger whole number."
+        )
+    if value > MAX_SQLITE_INTEGER:
+        raise PharmacyError(f"{label} exceeds the supported limit. Enter a smaller value.")
     return value
 
 
@@ -83,6 +94,53 @@ def _seed_database(connection: sqlite3.Connection) -> None:
             ("MED002", 8, "Lake Campus"),
         ],
     )
+
+
+def _migrate_medicines(connection: sqlite3.Connection, schema: str) -> None:
+    """Replace the earlier >= 0 price constraint without losing saved records.
+
+    The initializer owns this transaction and temporarily disables foreign keys
+    while replacing the parent table. Its final foreign-key check verifies that
+    stock and prescription lines still reference the same medicine codes.
+    """
+    table_sql = connection.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'medicines'"
+    ).fetchone()["sql"]
+    if re.search(r"\bunit_price_minor\s*>\s*0\b", table_sql, flags=re.IGNORECASE):
+        return
+
+    invalid_count = connection.execute(
+        """SELECT count(*) FROM medicines
+           WHERE typeof(unit_price_minor) != 'integer' OR unit_price_minor <= 0"""
+    ).fetchone()[0]
+    if invalid_count:
+        raise sqlite3.IntegrityError(
+            f"Database upgrade stopped: {invalid_count} medicine record(s) have invalid unit prices. "
+            "Review those prices and enter positive amounts before retrying setup. "
+            "No records have been changed."
+        )
+
+    # Preserve explicit indexes and triggers as well as the project's six fields.
+    dependent_sql = [row["sql"] for row in connection.execute(
+        """SELECT sql FROM sqlite_master
+           WHERE tbl_name = 'medicines' AND type IN ('index', 'trigger') AND sql IS NOT NULL"""
+    )]
+    table_start = schema.index("CREATE TABLE IF NOT EXISTS medicines")
+    table_end = schema.index(";", table_start)
+    replacement_schema = schema[table_start:table_end].replace(
+        "IF NOT EXISTS medicines", "medicines_migrated", 1
+    )
+    connection.execute(replacement_schema)
+    connection.execute(
+        """INSERT INTO medicines_migrated
+               (rowid, code, name, unit_price_minor, reorder_level, medicine_type)
+           SELECT rowid, code, name, unit_price_minor, reorder_level, medicine_type
+           FROM medicines"""
+    )
+    connection.execute("DROP TABLE medicines")
+    connection.execute("ALTER TABLE medicines_migrated RENAME TO medicines")
+    for statement in dependent_sql:
+        connection.execute(statement)
 
 
 def _migrate_prescriptions(connection: sqlite3.Connection, schema: str) -> None:
@@ -136,11 +194,15 @@ def initialize_database(db_path: str | Path = DB_PATH, *, seed: bool = False) ->
         try:
             with connection:
                 connection.executescript("BEGIN IMMEDIATE;\n" + schema)
+                _migrate_medicines(connection, schema)
                 _migrate_prescriptions(connection, schema)
                 if seed:
                     _seed_database(connection)
                 if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
-                    raise sqlite3.IntegrityError("Database initialization found invalid foreign keys.")
+                    raise sqlite3.IntegrityError(
+                        "Some saved records reference missing items. "
+                        "Review the project data, then retry setup."
+                    )
         finally:
             connection.execute("PRAGMA foreign_keys = ON")
 
@@ -153,7 +215,11 @@ def main() -> None:
     try:
         initialize_database(args.db, seed=args.seed)
     except (OSError, sqlite3.Error) as error:
-        parser.exit(1, f"Database initialization failed. {error}\n")
+        parser.exit(
+            1,
+            "Campus Pharmacy setup could not be completed. "
+            f"Check the project files and try again.\n{error}\n",
+        )
     print(f"Database ready at {args.db.resolve()}")
 
 

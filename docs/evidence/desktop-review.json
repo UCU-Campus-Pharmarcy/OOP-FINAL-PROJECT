@@ -1,0 +1,60 @@
+{
+  "captured_at": "2026-12-02T13:32:32.844801+03:00",
+  "source_state": "current local working copy",
+  "application": "PharmacyApp using an isolated temporary database",
+  "fixture": "screenshot-fixture.py",
+  "fixture_sha256": "197867b00a74e89ff697fe7115577623e1388e6e8547dd24e19e51f21e835460",
+  "data": "fictional DEMO patient identifiers and disposable medicine/branch fixtures",
+  "observed": [
+    "All six workspaces displayed with forms and controls reachable in the default compact layout",
+    "Branch selector changed from Hostel Clinic to Main Campus",
+    "Empty low-stock report showed contextual guidance",
+    "Main Campus low-stock report showed AMX001 12/15, CET001 0/8 and VIT001 12/12",
+    "Main Campus inventory showed independent quantities and reorder warning rows"
+  ],
+  "scope": "Visual navigation and report observation only; does not claim all manual acceptance cases or individual demonstrations were completed",
+  "images": {
+    "branches.jpg": {
+      "format": "JPEG",
+      "width": 1850,
+      "height": 984,
+      "sha256": "276c7cb9312806eeb13fdbc7dadbb4eb6c7365208affb67bc2beaa6d67450672"
+    },
+    "dispense.jpg": {
+      "format": "JPEG",
+      "width": 1850,
+      "height": 984,
+      "sha256": "6faceb4ff0f9b729f8e9f60dbfaeb44921c198fd541b5b63e4319c4a8efd4a54"
+    },
+    "low-stock-empty.jpg": {
+      "format": "JPEG",
+      "width": 1850,
+      "height": 984,
+      "sha256": "417179a38ae455ca2b13335928250e026ffedd3e5fc57bcdde94a185f3ef2e46"
+    },
+    "low-stock-populated.jpg": {
+      "format": "JPEG",
+      "width": 1850,
+      "height": 984,
+      "sha256": "a181912094db9ce696d6680cf34e93cdd76d19c24b10f7548d9905f55c9e328f"
+    },
+    "medicines.jpg": {
+      "format": "JPEG",
+      "width": 1850,
+      "height": 984,
+      "sha256": "809c5fe37ede5efeee0d8395bf120323c1077e70f4d0a66c4560b0b4210ea11c"
+    },
+    "new-prescription.jpg": {
+      "format": "JPEG",
+      "width": 1850,
+      "height": 984,
+      "sha256": "13ac9e918e8b8ffdf205bdde162692e71cb1d0ac4116765efa39b538a20305fb"
+    },
+    "receive-stock.jpg": {
+      "format": "JPEG",
+      "width": 1850,
+      "height": 984,
+      "sha256": "9a58003a647eff8a0b3d45bbdcd5e9974ffb301f56cded966ba6c9e99ef0933e"
+    }
+  }
+}

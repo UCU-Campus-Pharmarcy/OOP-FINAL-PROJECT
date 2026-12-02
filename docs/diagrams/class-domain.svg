@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1650" viewBox="0 0 1800 1650" role="img" aria-labelledby="class-domain-title class-domain-desc">
+<title id="class-domain-title">D1  Domain classes and persisted associations</title><desc id="class-domain-desc">Ten domain and query-result classes. Medicine inherits ABC, OrdinaryMedicine and ControlledMedicine inherit Medicine. Dashed associations describe database keys and scoped results, not Python object collections.</desc>
+<defs><marker id="class-domain-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#35566a"/></marker><marker id="class-domain-inherit" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto"><path d="M 0 0 L 14 7 L 0 14 z" fill="white" stroke="#35566a" stroke-width="1.5"/></marker><marker id="class-domain-diamond" viewBox="0 0 16 12" refX="1" refY="6" markerWidth="16" markerHeight="12" orient="auto"><path d="M 0 6 L 8 0 L 16 6 L 8 12 z" fill="#35566a"/></marker></defs><style>text{font-family:Arial,sans-serif;fill:#17354a}.title{font-size:30px;font-weight:700}.label{font-size:18px}.note{font-size:18px;fill:#415d70}.box-title{font-size:22px;font-weight:700}.code{font-family:Consolas,'Courier New',monospace;font-size:18px}.stereo{font-size:16px;fill:#415d70}.edge-label{font-size:17px;paint-order:stroke;stroke:white;stroke-width:7px;stroke-linejoin:round}.edge{fill:none;stroke:#35566a;stroke-width:2}.dashed{stroke-dasharray:8 6}</style>
+<rect width="1800" height="1650" fill="white"/>
+<text x="50" y="50" class="title" text-anchor="start">D1  Domain classes and persisted associations</text>
+<g class="node" data-node="MedicineType" data-x="70" data-y="100" data-w="430" data-h="150"><rect x="70" y="100" width="430" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M70 174H500" stroke="#a5bac5" fill="none"/>
+<text x="86" y="130" class="box-title" text-anchor="start">MedicineType</text>
+<text x="86" y="155" class="stereo" text-anchor="start">enum, extends StrEnum</text>
+<text x="86" y="202" class="code" text-anchor="start">ORDINARY = &quot;Ordinary&quot;</text>
+<text x="86" y="229" class="code" text-anchor="start">CONTROLLED = &quot;Controlled&quot;</text>
+</g>
+<g class="node" data-node="Medicine" data-x="620" data-y="100" data-w="560" data-h="324"><rect x="620" y="100" width="560" height="324" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M620 174H1180" stroke="#a5bac5" fill="none"/>
+<text x="636" y="130" class="box-title" text-anchor="start">Medicine</text>
+<text x="636" y="155" class="stereo" text-anchor="start">abstract, frozen dataclass, extends ABC</text>
+<text x="636" y="202" class="code" text-anchor="start">code: str</text>
+<text x="636" y="229" class="code" text-anchor="start">name: str</text>
+<text x="636" y="256" class="code" text-anchor="start">unit_price_minor: int</text>
+<text x="636" y="283" class="code" text-anchor="start">reorder_level: int</text>
+<text x="636" y="310" class="code" text-anchor="start">unit_price: Decimal {property}</text>
+<text x="636" y="337" class="code" text-anchor="start">medicine_type: MedicineType {abstract}</text>
+<path d="M620 348H1180" stroke="#d2dfe5" fill="none"/>
+<text x="636" y="376" class="code" text-anchor="start">__post_init__()</text>
+<text x="636" y="403" class="code" text-anchor="start">requires_authorized_prescriber() -&gt; bool</text>
+</g>
+<g class="node" data-node="OrdinaryMedicine" data-x="350" data-y="540" data-w="490" data-h="162"><rect x="350" y="540" width="490" height="162" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M350 614H840" stroke="#a5bac5" fill="none"/>
+<text x="366" y="570" class="box-title" text-anchor="start">OrdinaryMedicine</text>
+<text x="366" y="595" class="stereo" text-anchor="start">frozen dataclass</text>
+<text x="366" y="642" class="code" text-anchor="start">medicine_type = ORDINARY</text>
+<path d="M350 653H840" stroke="#d2dfe5" fill="none"/>
+<text x="366" y="681" class="code" text-anchor="start">inherits policy: False</text>
+</g>
+<g class="node" data-node="ControlledMedicine" data-x="1000" data-y="540" data-w="490" data-h="162"><rect x="1000" y="540" width="490" height="162" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M1000 614H1490" stroke="#a5bac5" fill="none"/>
+<text x="1016" y="570" class="box-title" text-anchor="start">ControlledMedicine</text>
+<text x="1016" y="595" class="stereo" text-anchor="start">frozen dataclass</text>
+<text x="1016" y="642" class="code" text-anchor="start">medicine_type = CONTROLLED</text>
+<path d="M1000 653H1490" stroke="#d2dfe5" fill="none"/>
+<text x="1016" y="681" class="code" text-anchor="start">requires_authorized_prescriber(): True</text>
+</g>
+<path d="M595.0 540 V480 H900 V424" class="edge" marker-end="url(#class-domain-inherit)"/>
+<path d="M1245.0 540 V480 H900 V424" class="edge" marker-end="url(#class-domain-inherit)"/>
+<path d="M620 180 H500" class="edge dashed" marker-end="url(#class-domain-arrow)"/>
+<text x="505" y="160" class="edge-label" text-anchor="start">category type</text>
+<g class="node" data-node="Branch" data-x="70" data-y="850" data-w="400" data-h="150"><rect x="70" y="850" width="400" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M70 924H470" stroke="#a5bac5" fill="none"/>
+<text x="86" y="880" class="box-title" text-anchor="start">Branch</text>
+<text x="86" y="905" class="stereo" text-anchor="start">frozen record</text>
+<text x="86" y="952" class="code" text-anchor="start">id: int</text>
+<text x="86" y="979" class="code" text-anchor="start">name: str</text>
+</g>
+<g class="node" data-node="Prescription" data-x="650" data-y="800" data-w="500" data-h="231"><rect x="650" y="800" width="500" height="231" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M650 874H1150" stroke="#a5bac5" fill="none"/>
+<text x="666" y="830" class="box-title" text-anchor="start">Prescription</text>
+<text x="666" y="855" class="stereo" text-anchor="start">frozen header record</text>
+<text x="666" y="902" class="code" text-anchor="start">id: int</text>
+<text x="666" y="929" class="code" text-anchor="start">branch_id: int</text>
+<text x="666" y="956" class="code" text-anchor="start">prescriber_code: str | None</text>
+<text x="666" y="983" class="code" text-anchor="start">status: str</text>
+<text x="666" y="1010" class="code" text-anchor="start">patient_id: str</text>
+</g>
+<g class="node" data-node="Prescriber" data-x="1310" data-y="850" data-w="420" data-h="150"><rect x="1310" y="850" width="420" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M1310 924H1730" stroke="#a5bac5" fill="none"/>
+<text x="1326" y="880" class="box-title" text-anchor="start">Prescriber</text>
+<text x="1326" y="905" class="stereo" text-anchor="start">frozen allow-list record</text>
+<text x="1326" y="952" class="code" text-anchor="start">code: str</text>
+<text x="1326" y="979" class="code" text-anchor="start">name: str</text>
+</g>
+<g class="node" data-node="StockItem" data-x="70" data-y="1270" data-w="400" data-h="204"><rect x="70" y="1270" width="400" height="204" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M70 1344H470" stroke="#a5bac5" fill="none"/>
+<text x="86" y="1300" class="box-title" text-anchor="start">StockItem</text>
+<text x="86" y="1325" class="stereo" text-anchor="start">frozen branch query result</text>
+<text x="86" y="1372" class="code" text-anchor="start">medicine_code: str</text>
+<text x="86" y="1399" class="code" text-anchor="start">name: str</text>
+<text x="86" y="1426" class="code" text-anchor="start">quantity: int</text>
+<text x="86" y="1453" class="code" text-anchor="start">reorder_level: int</text>
+</g>
+<g class="node" data-node="PrescriptionLine" data-x="650" data-y="1270" data-w="500" data-h="150"><rect x="650" y="1270" width="500" height="150" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M650 1344H1150" stroke="#a5bac5" fill="none"/>
+<text x="666" y="1300" class="box-title" text-anchor="start">PrescriptionLine</text>
+<text x="666" y="1325" class="stereo" text-anchor="start">frozen scoped line record</text>
+<text x="666" y="1372" class="code" text-anchor="start">medicine_code: str</text>
+<text x="666" y="1399" class="code" text-anchor="start">quantity: int</text>
+</g>
+<g class="node" data-node="LowStockItem" data-x="1310" data-y="1270" data-w="420" data-h="204"><rect x="1310" y="1270" width="420" height="204" rx="6" fill="#f7fafb" stroke="#a5bac5" stroke-width="1.4"/><path d="M1310 1344H1730" stroke="#a5bac5" fill="none"/>
+<text x="1326" y="1300" class="box-title" text-anchor="start">LowStockItem</text>
+<text x="1326" y="1325" class="stereo" text-anchor="start">frozen report query result</text>
+<text x="1326" y="1372" class="code" text-anchor="start">medicine_code: str</text>
+<text x="1326" y="1399" class="code" text-anchor="start">name: str</text>
+<text x="1326" y="1426" class="code" text-anchor="start">quantity: int</text>
+<text x="1326" y="1453" class="code" text-anchor="start">reorder_level: int</text>
+</g>
+<path d="M470 920 H650" class="edge dashed"/>
+<text x="485" y="905" class="edge-label" text-anchor="start">1</text>
+<text x="585" y="905" class="edge-label" text-anchor="start">0..*</text>
+<text x="490" y="955" class="edge-label" text-anchor="start">branch_id</text>
+<path d="M270.0 1000 V1270" class="edge dashed"/>
+<text x="100" y="1140" class="edge-label" text-anchor="start">1 branch / 0..* tracked rows</text>
+<path d="M900.0 1031 V1270" class="edge dashed"/>
+<text x="670" y="1160" class="edge-label" text-anchor="start">1 header / 1..* saved lines</text>
+<text x="670" y="1200" class="edge-label" text-anchor="start">owner held by persisted key/query</text>
+<path d="M620 260 H35 V1190 H270 V1270" class="edge dashed"/>
+<text x="70" y="1230" class="edge-label" text-anchor="start">medicine_code: 1 medicine per row</text>
+<path d="M1180 260 H1765 V1150 H1200 V1345 H1150" class="edge dashed"/>
+<text x="1230" y="1120" class="edge-label" text-anchor="start">medicine_code: 1 medicine per line</text>
+<text x="50" y="1550" class="note" text-anchor="start">Association multiplicities describe persisted rows or scoped query results. See D3 for every foreign key.</text>
+<text x="50" y="1590" class="note" text-anchor="start">The Prescriber match is conditional during controlled dispensing. It is not an unconditional foreign key.</text>
+</svg>

@@ -1,0 +1,30 @@
+{
+  "guide": "presentation/tkinter-code-guide.html",
+  "topics": 20,
+  "build": "local-working-copy",
+  "verifiedTests": 62,
+  "exactCodeBlocks": 37,
+  "manifestFiles": 9,
+  "completeSources": [
+    "gui.py",
+    "low_stock_view.py",
+    "ui_theme.py"
+  ],
+  "checks": [
+    "identical copies",
+    "manifest file hashes",
+    "all excerpts and line numbers exact",
+    "all anchors resolve",
+    "desktop and mobile no page overflow",
+    "search/empty/clear/Escape",
+    "navigation reveals filtered section",
+    "source links expand code",
+    "clipboard primary/fallback/manual",
+    "dialog Escape/close",
+    "print expand/restore",
+    "keyboard focus on topic",
+    "zero JS errors",
+    "no external requests"
+  ],
+  "guide_sha256": "bf08847bf59dd1065dc2a197b355727235aecbc7e3d6c07516641cb006f35616"
+}

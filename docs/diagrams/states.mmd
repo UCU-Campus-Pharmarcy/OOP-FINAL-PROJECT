@@ -1,0 +1,12 @@
+stateDiagram-v2
+    state "Unsaved draft (memory only)" as Draft
+    [*] --> Draft
+    Draft --> Draft: failed save retains draft
+    Draft --> Pending: valid save, no stock deduction
+    Pending --> Pending: dispense failure rolls back all tentative writes
+    Pending --> Pending: cancellation declined
+    Pending --> Dispensed: every stock deduction and status commit together
+    Pending --> Cancelled: confirmed cancellation, no stock change
+    Dispensed --> [*]
+    Cancelled --> [*]
+    note right of Dispensed: Terminal records reject later dispense/cancel attempts.

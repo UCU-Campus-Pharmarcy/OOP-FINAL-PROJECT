@@ -1,0 +1,23 @@
+{
+  "verified_at": "2026-12-02T13:18:49.676169+03:00",
+  "source": "local pharmacy.db",
+  "backup_filename": "pharmacy-before-price-migration-20261202-131849-676169.db",
+  "backup_location": "Local Backups folder outside the repository",
+  "preflight_copy_migration": "PASS",
+  "preflight_zero_price_insert_rejected": "PASS",
+  "preflight_repeated_initialization": "PASS",
+  "local_database_positive_price_constraint": "PASS",
+  "sqlite_integrity_check": "ok",
+  "foreign_key_violations": 0,
+  "records_identical": true,
+  "row_counts": {
+    "medicines": 6,
+    "branches": 4,
+    "stock": 10,
+    "prescribers": 1,
+    "prescriptions": 7,
+    "prescription_lines": 10
+  },
+  "before_records_sha256": "2966e96b4c7c8e3800f7371fd5bbc54ebc8e32d67386fb0005ec8cda2385f34f",
+  "after_records_sha256": "2966e96b4c7c8e3800f7371fd5bbc54ebc8e32d67386fb0005ec8cda2385f34f"
+}

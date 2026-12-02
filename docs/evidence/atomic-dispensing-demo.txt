@@ -1,0 +1,26 @@
+CAMPUS PHARMACY: ATOMIC DISPENSING DEMONSTRATION
+Using a temporary database with fictional seed data.
+
+1. SAVED: Pending prescription requesting MED001 x2 and MED002 x13
+  MED001: 24 | MED002: 12 | Status: Pending
+
+2. ROLLBACK: the second line requests 13 units, but only 12 are available
+  Message: Insufficient stock for MED002 at the selected branch. Requested: 13; available: 12. No dispensing changes were saved. Receive additional stock or review the prescription.
+  MED001: 24 | MED002: 12 | Status: Pending
+  Verified: both stock balances and Pending status are unchanged.
+
+3. COMMIT: receive 1 additional unit of MED002, then retry
+  MED001: 22 | MED002: 0 | Status: Dispensed
+  Verified: both deductions and the Dispensed status were saved together.
+
+4. STATUS GUARD: attempt to dispense the same prescription again
+  Message: Prescription 1 is already dispensed and cannot be dispensed. Only pending prescriptions can be dispensed.
+  MED001: 22 | MED002: 0 | Status: Dispensed
+  Verified: the second attempt did not deduct any stock.
+
+5. CANCELLATION: create another Pending prescription, then cancel it
+  MED001: 22 | MED002: 0 | Status: Pending
+  MED001: 22 | MED002: 0 | Status: Cancelled
+  Verified: Pending -> Cancelled with no stock deduction.
+
+Demonstration complete. All transaction and status checks passed.

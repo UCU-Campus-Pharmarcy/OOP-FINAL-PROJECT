@@ -1,0 +1,105 @@
+classDiagram
+    class Tk {
+        <<external>>
+
+    }
+    class Frame {
+        <<external>>
+
+    }
+    class ValueError {
+        <<external>>
+
+    }
+    class PharmacyError {
+        <<exception>>
+
+    }
+    class PharmacyApp {
+        +root Tk
+ +db_path Path
+ +draft_lines list
+ +branch_ids dict
+ +pages dict
+ +current_page str
+ +__init__(root,db_path)
+ +show_page(key)
+ +refresh_all()
+ +handle_register()
+ +handle_create_branch()
+ +handle_receive_stock()
+ +handle_add_line()
+ +handle_remove_line()
+ +handle_save_prescription()
+ +handle_dispense()
+ +handle_cancel_prescription()
+
+    }
+    class LowStockView {
+        +db_path
+ +branch_ids dict
+ +__init__(parent,db_path)
+ +refresh()
+ +_resize_text(event)
+ +_show_empty(title,message)
+ +_clear_report()
+ +_load_report(event)
+
+    }
+    class medicines {
+        <<module>>
+ register_medicine()
+ list_medicines()
+ medicine_from_row()
+
+    }
+    class stock {
+        <<module>>
+ create_branch()
+ list_branches()
+ receive_stock()
+ list_stock()
+
+    }
+    class prescriptions {
+        <<module>>
+ create_prescription()
+ dispense_prescription()
+ cancel_prescription()
+ list_prescriptions()
+ list_prescription_lines()
+
+    }
+    class low_stock {
+        <<module>>
+ list_low_stock()
+
+    }
+    class db {
+        <<module>>
+ connect()
+ initialize_database()
+ _migrate_medicines()
+ _migrate_prescriptions()
+
+    }
+    class ui_theme {
+        <<module>>
+ COLORS
+ configure_styles(root)
+
+    }
+    ValueError <|-- PharmacyError
+    Frame <|-- LowStockView
+    PharmacyApp "1" *-- "1" LowStockView : creates report component
+    PharmacyApp ..> Tk : uses supplied root, no inheritance
+    PharmacyApp ..> medicines
+    PharmacyApp ..> stock
+    PharmacyApp ..> prescriptions
+    PharmacyApp ..> ui_theme
+    LowStockView ..> stock : list branches
+    LowStockView ..> low_stock
+    medicines ..> db
+    stock ..> db
+    prescriptions ..> db
+    low_stock ..> db

@@ -1,0 +1,75 @@
+classDiagram
+    class MedicineType {
+        <<enumeration>>
+ ORDINARY
+ CONTROLLED
+
+    }
+    class Medicine {
+        <<abstract>>
+ +str code
+ +str name
+ +int unit_price_minor
+ +int reorder_level
+ +unit_price Decimal
+ +medicine_type MedicineType
+ +__post_init__()
+ +requires_authorized_prescriber() bool
+
+    }
+    class OrdinaryMedicine {
+        +medicine_type MedicineType
+
+    }
+    class ControlledMedicine {
+        +medicine_type MedicineType
+ +requires_authorized_prescriber() bool
+
+    }
+    class Branch {
+        +int id
+ +str name
+
+    }
+    class StockItem {
+        +str medicine_code
+ +str name
+ +int quantity
+ +int reorder_level
+
+    }
+    class Prescription {
+        +int id
+ +int branch_id
+ +prescriber_code str_or_None
+ +str status
+ +str patient_id
+
+    }
+    class PrescriptionLine {
+        +str medicine_code
+ +int quantity
+
+    }
+    class Prescriber {
+        +str code
+ +str name
+
+    }
+    class LowStockItem {
+        +str medicine_code
+ +str name
+ +int quantity
+ +int reorder_level
+
+    }
+    Medicine <|-- OrdinaryMedicine
+    Medicine <|-- ControlledMedicine
+    Medicine ..> MedicineType : category type
+    Branch "1" .. "0..*" Prescription : persisted branch_id
+    Branch "1" .. "0..*" StockItem : scoped query
+    Medicine "1" .. "0..*" StockItem : medicine_code
+    Medicine "1" .. "0..*" PrescriptionLine : medicine_code
+    Prescription "1" .. "1..*" PrescriptionLine : persisted owner and service rule
+    note for Prescriber "Controlled dispensing conditionally checks allow-list membership. No unconditional FK."
+    note for StockItem "StockItem and LowStockItem are independent frozen query records."

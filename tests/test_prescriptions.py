@@ -16,6 +16,7 @@ from prescriptions import (
     list_prescribers,
     list_prescription_lines,
     list_prescriptions,
+    prescription_total,
 )
 from stock import list_branches, list_stock, receive_stock
 
@@ -52,6 +53,12 @@ class PrescriptionTests(unittest.TestCase):
         self.assertEqual(self.status(prescription_id), "Dispensed")
         record = list_prescriptions(db_path=self.path)[0]
         self.assertEqual((record.patient_id, record.prescriber_code), ("PAT-TEST-001", "DR001"))
+
+    def test_prescription_total_is_price_times_quantity_summed(self):
+        prescription_id = self.create([("MED001", 2), ("MED002", 3)])
+        self.assertEqual(str(prescription_total(prescription_id, db_path=self.path)), "100.00")
+        with self.assertRaises(PharmacyError):
+            prescription_total(999, db_path=self.path)
 
     def test_seeded_allow_list_is_checked_and_saved_at_dispense(self):
         self.assertEqual({item.code for item in list_prescribers(db_path=self.path)},

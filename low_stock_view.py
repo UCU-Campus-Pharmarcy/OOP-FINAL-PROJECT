@@ -7,7 +7,7 @@ from tkinter import ttk
 from db import DB_PATH, PharmacyError
 from low_stock import list_low_stock
 from stock import list_branches
-from ui_theme import COLORS
+from ui_theme import COLORS, draw_capsule
 
 
 class LowStockView(ttk.Frame):
@@ -18,7 +18,7 @@ class LowStockView(ttk.Frame):
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
 
-        card = ttk.Frame(self, style="Card.TFrame", padding=22)
+        card = ttk.Frame(self, style="Panel.TFrame", padding=20)
         card.grid(row=0, column=0, sticky="nsew")
         card.columnconfigure(0, weight=1)
         card.rowconfigure(3, weight=1)
@@ -26,7 +26,7 @@ class LowStockView(ttk.Frame):
         toolbar = ttk.Frame(card, style="Card.TFrame")
         toolbar.grid(row=0, column=0, sticky="ew")
         toolbar.columnconfigure(0, weight=1)
-        ttk.Label(toolbar, text="Branch", style="Body.TLabel").grid(
+        ttk.Label(toolbar, text="BRANCH", style="FieldLabel.TLabel").grid(
             row=0, column=0, sticky="w", pady=(0, 7)
         )
         self.branch_selector = ttk.Combobox(toolbar, state="readonly", width=36)
@@ -52,6 +52,12 @@ class LowStockView(ttk.Frame):
         ttk.Label(
             report_header, textvariable=self.row_count, style="Muted.TLabel"
         ).grid(row=0, column=1, sticky="e", padx=(14, 0))
+        chips = ttk.Frame(report_header, style="Card.TFrame")
+        chips.grid(row=1, column=0, columnspan=2, sticky="w", pady=(9, 0))
+        self.out_chip = ttk.Label(chips, text="0 out of stock", style="StatusCancelled.TLabel")
+        self.out_chip.pack(side="left", padx=(0, 8))
+        self.low_chip = ttk.Label(chips, text="0 at reorder level", style="StatusPending.TLabel")
+        self.low_chip.pack(side="left")
 
         table = ttk.Frame(card, style="Card.TFrame")
         table.grid(row=3, column=0, sticky="nsew")
@@ -81,15 +87,37 @@ class LowStockView(ttk.Frame):
                 anchor=alignment,
             )
         self.report.grid(row=0, column=0, sticky="nsew")
-        vertical = ttk.Scrollbar(table, orient="vertical", command=self.report.yview)
+        vertical = ttk.Scrollbar(table, orient="vertical", command=self.report.yview,
+                                 style="Slim.Vertical.TScrollbar")
         vertical.grid(row=0, column=1, sticky="ns")
-        horizontal = ttk.Scrollbar(table, orient="horizontal", command=self.report.xview)
+        horizontal = ttk.Scrollbar(table, orient="horizontal", command=self.report.xview,
+                                   style="Slim.Horizontal.TScrollbar")
         horizontal.grid(row=1, column=0, sticky="ew")
+        horizontal.grid_remove()
         self.report.configure(
             yscrollcommand=vertical.set, xscrollcommand=horizontal.set
         )
+
+        def _sync_scroll():
+            if not self.report.winfo_exists():
+                return
+            first, last = self.report.xview()
+            if last - first < 0.999:
+                horizontal.grid()
+            else:
+                horizontal.grid_remove()
+
+        def _schedule_sync(_event=None):
+            table.after_idle(_sync_scroll)
+
+        table.bind("<Configure>", _schedule_sync)
         self.report.tag_configure("even", background=COLORS["white"])
-        self.report.tag_configure("odd", background=COLORS["bg"])
+        self.report.tag_configure("odd", background=COLORS["zebra"])
+        self.report.tag_configure(
+            "warning",
+            background=COLORS["warning_light"],
+            foreground=COLORS["warning"],
+        )
         self.report.tag_configure(
             "out_of_stock",
             background=COLORS["red_light"],
@@ -97,6 +125,10 @@ class LowStockView(ttk.Frame):
         )
 
         self.empty_frame = ttk.Frame(table, style="Card.TFrame", padding=24)
+        icon = tk.Canvas(self.empty_frame, width=46, height=46, background=COLORS["card"],
+                         highlightthickness=0)
+        draw_capsule(icon)
+        icon.pack(pady=(0, 10))
         self.empty_title = ttk.Label(
             self.empty_frame, text="Choose a branch", style="CardTitle.TLabel"
         )
@@ -153,6 +185,8 @@ class LowStockView(ttk.Frame):
         for item in self.report.get_children():
             self.report.delete(item)
         self.row_count.set("0 medicines")
+        self.out_chip.configure(text="0 out of stock")
+        self.low_chip.configure(text="0 at reorder level")
 
     def _load_report(self, _event=None):
         self._clear_report()
@@ -179,10 +213,8 @@ class LowStockView(ttk.Frame):
             self.status.set("The low-stock report is temporarily unavailable. Refresh the report to try again.")
             return
 
-        for index, item in enumerate(items):
-            tag = ("even", "odd")[index % 2]
-            if item.quantity == 0:
-                tag = "out_of_stock"
+        for item in items:
+            tag = "out_of_stock" if item.quantity == 0 else "warning"
             self.report.insert(
                 "",
                 "end",
@@ -190,8 +222,12 @@ class LowStockView(ttk.Frame):
                 tags=(tag,),
             )
         count = len(items)
+        out_count = sum(item.quantity == 0 for item in items)
+        low_count = count - out_count
         noun = "medicine" if count == 1 else "medicines"
         self.row_count.set(f"{count} {noun}")
+        self.out_chip.configure(text=f"{out_count} out of stock")
+        self.low_chip.configure(text=f"{low_count} at reorder level")
         self.status.set(f"Showing {count} {noun} at or below the reorder level.")
         if items:
             self.empty_frame.place_forget()

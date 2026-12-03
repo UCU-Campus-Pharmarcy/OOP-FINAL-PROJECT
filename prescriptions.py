@@ -1,6 +1,7 @@
 from collections.abc import Iterable
 from contextlib import closing
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 
 from db import (
@@ -294,3 +295,22 @@ def list_prescriptions(*, db_path: str | Path = DB_PATH) -> list[Prescription]:
             )
             for row in rows
         ]
+
+
+def prescription_total(prescription_id: int, *, db_path: str | Path = DB_PATH) -> Decimal:
+    """Read-only display helper: sum of unit price x quantity for every line."""
+    prescription_id = require_positive_integer(prescription_id, "Prescription ID")
+    with closing(connect(db_path)) as connection:
+        if connection.execute(
+            "SELECT 1 FROM prescriptions WHERE id = ?", (prescription_id,)
+        ).fetchone() is None:
+            raise PharmacyError(f"Prescription {prescription_id} does not exist.")
+        rows = connection.execute(
+            """SELECT m.unit_price_minor, l.quantity
+               FROM prescription_lines AS l
+               JOIN medicines AS m ON m.code = l.medicine_code
+               WHERE l.prescription_id = ?""",
+            (prescription_id,),
+        ).fetchall()
+    total_minor = sum(row["unit_price_minor"] * row["quantity"] for row in rows)
+    return Decimal(total_minor).scaleb(-2)
